@@ -1,0 +1,409 @@
+import { B, CAMPAIGNS, PRS, fmt, monthLabel } from './balance';
+import type {
+  CampaignId, DetractorId, FarmTile, GameState, PRId, SectionId, StaffSlot, TileKind,
+} from './types';
+
+export type Rng = () => number;
+
+// ---------- başlangıç ----------
+export function createInitialState(): GameState {
+  const kinds: TileKind[] = [
+    'forest', 'forest', 'empty', 'park',
+    'empty', 'soy', 'pasture', 'empty',
+    'village_locked', 'village_locked', 'empty', 'forest',
+    'village_locked', 'village_locked', 'park', 'empty',
+  ];
+  const tiles: FarmTile[] = kinds.map((kind, i) => ({
+    id: i, row: Math.floor(i / 4), col: i % 4, kind, fertility: 100, density: 1, gmo: false,
+  }));
+  const staff: StaffSlot[] = [];
+  for (let i = 0; i < 6; i++) {
+    staff.push({
+      id: i < 3 ? `cook${i}` : `cashier${i - 3}`,
+      role: i < 3 ? 'cook' : 'cashier',
+      hired: i === 0 || i === 3,
+      morale: 80, onStrike: false, boost: 0, work: 0,
+    });
+  }
+  return {
+    screen: 'title', cash: B.startCash, monthIndex: 0, monthProgress: 0, speed: 1,
+    section: 'agriculture', tiles, villageBribed: false,
+    feedlot: {
+      cows: 5, sickCows: 0, fodder: 140, capacity: B.feedlotCapacity, progress: 0,
+      useFiller: false, useVitamins: false, useExtraMix: false, pattiesTotal: 0, growth: 0,
+    },
+    restaurant: {
+      patties: 50, burgers: 4, staff, customers: [], coins: [], arrivalTimer: 0,
+      soldThisMonth: 0, soldTotal: 0, lostThisMonth: 0,
+    },
+    hq: {
+      room: 'board',
+      detractors: { consumers: 70, nature: 70, workers: 70, health: 70, locals: 70 },
+      campaigns: { food_guide: false, neighborhood: false, kids_toy: false, cartoon: false },
+      pr: { municipality: false, trees: false, hygiene: false, dietitian: false },
+      brand: 20,
+    },
+    history: [], acc: { sales: 0, staff: 0, farm: 0, marketing: 0, pr: 0, fines: 0 },
+    notices: [{ id: 0, text: 'Burger Krallığına hoş geldin! Önce zamanı başlat. 🍔', tone: 'info' }],
+    nextId: 1, milestones: [], peakCash: B.startCash, gameOverReason: '',
+  };
+}
+
+export function notify(s: GameState, text: string, tone: 'info' | 'good' | 'warn' | 'danger' = 'info') {
+  s.notices.push({ id: s.nextId++, text, tone });
+  if (s.notices.length > 6) s.notices.shift();
+}
+
+// ---------- yardımcılar ----------
+export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+export const count = (s: GameState, k: TileKind) => s.tiles.filter(t => t.kind === k).length;
+const hit = (s: GameState, d: DetractorId, amt: number) => {
+  s.hq.detractors[d] = clamp(s.hq.detractors[d] + amt, 0, 100);
+};
+export const activeStaff = (st: StaffSlot) => st.hired && !st.onStrike;
+
+function spend(s: GameState, cost: number, bucket?: keyof GameState['acc']): boolean {
+  if (s.cash < cost) {
+    notify(s, `Yetersiz bakiye! ${fmt(cost)} gerekiyor.`, 'warn');
+    return false;
+  }
+  s.cash -= cost;
+  if (bucket) s.acc[bucket] += cost;
+  return true;
+}
+
+// ---------- oyuncu eylemleri (state'i yerinde değiştirir) ----------
+export type TileAct = 'soy' | 'pasture' | 'sell' | 'gmo' | 'densUp' | 'densDown' | 'heal';
+
+export function tileAction(s: GameState, id: number, act: TileAct) {
+  const t = s.tiles[id];
+  if (!t) return;
+  const wasWild = t.kind === 'forest' || t.kind === 'park';
+  switch (act) {
+    case 'soy':
+    case 'pasture': {
+      if (t.kind === 'village_locked' || t.kind === 'barren') return;
+      const already = t.kind === (act === 'soy' ? 'soy' : 'pasture');
+      if (already) return;
+      const cost = t.kind === 'empty' || wasWild ? (act === 'soy' ? B.soyCost : B.pastureCost) : B.pastureCost;
+      if (!spend(s, cost)) return;
+      t.kind = act;
+      t.density = 1;
+      t.gmo = false;
+      if (wasWild) { hit(s, 'nature', -12); t.fertility = 100; notify(s, 'Doğa Dostları ağaçların gitmesine üzüldü 🌳', 'warn'); }
+      break;
+    }
+    case 'sell':
+      if (t.kind !== 'soy' && t.kind !== 'pasture') return;
+      s.cash += B.sellValue;
+      t.kind = 'empty'; t.gmo = false;
+      break;
+    case 'gmo':
+      if (t.kind !== 'soy') return;
+      t.gmo = !t.gmo;
+      break;
+    case 'densUp': if (t.kind === 'pasture') t.density = Math.min(3, t.density + 1); break;
+    case 'densDown': if (t.kind === 'pasture') t.density = Math.max(1, t.density - 1); break;
+    case 'heal':
+      if (t.kind !== 'barren') return;
+      if (!spend(s, B.sellValue)) return;
+      t.kind = 'empty'; t.fertility = 50;
+      break;
+  }
+}
+
+export function buyVillagePermit(s: GameState) {
+  if (s.villageBribed) return;
+  if (!spend(s, B.villageBribe)) return;
+  s.villageBribed = true;
+  s.tiles.forEach(t => { if (t.kind === 'village_locked') { t.kind = 'empty'; t.fertility = 100; } });
+  hit(s, 'locals', -25);
+  notify(s, 'Köy arazileri açıldı ama yerel halk hiç memnun değil 🏡', 'warn');
+}
+
+export function toggleFeed(s: GameState, k: 'useFiller' | 'useVitamins' | 'useExtraMix') {
+  s.feedlot[k] = !s.feedlot[k];
+}
+
+export function treatSick(s: GameState) {
+  const n = s.feedlot.sickCows;
+  if (n === 0) return;
+  if (!spend(s, n * B.vetCost, 'farm')) return;
+  s.feedlot.sickCows = 0;
+  notify(s, `${n} inek tedavi edildi, hepsi iyileşti 💚`, 'good');
+}
+
+export function hire(s: GameState, idx: number) {
+  const st = s.restaurant.staff[idx];
+  if (!st || st.hired) return;
+  st.hired = true; st.morale = 80; st.onStrike = false;
+  notify(s, `Yeni ${st.role === 'cook' ? 'aşçı' : 'kasiyer'} işe alındı!`, 'good');
+}
+
+export function fire(s: GameState, idx: number) {
+  const st = s.restaurant.staff[idx];
+  if (!st || !st.hired) return;
+  st.hired = false; st.onStrike = false; st.work = 0;
+  hit(s, 'workers', -10);
+}
+
+export function reward(s: GameState, idx: number) {
+  const st = s.restaurant.staff[idx];
+  if (!st || !st.hired) return;
+  if (!spend(s, B.badgeCost, 'staff')) return;
+  st.morale = clamp(st.morale + 35, 0, 100);
+  st.onStrike = false;
+  hit(s, 'workers', 3);
+}
+
+export function discipline(s: GameState, idx: number) {
+  const st = s.restaurant.staff[idx];
+  if (!st || !st.hired) return;
+  st.boost = 20;
+  st.morale = clamp(st.morale - 15, 0, 100);
+  hit(s, 'workers', -8);
+}
+
+export function toggleCampaign(s: GameState, id: CampaignId) {
+  s.hq.campaigns[id] = !s.hq.campaigns[id];
+}
+export function togglePR(s: GameState, id: PRId) {
+  s.hq.pr[id] = !s.hq.pr[id];
+}
+export function setSection(s: GameState, sec: SectionId) { s.section = sec; }
+
+// ---------- türetilmiş değerler ----------
+export function monthlyDemand(s: GameState) {
+  return 30 + s.hq.brand * 0.9;
+}
+export function campaignBoost(s: GameState) {
+  return (Object.keys(CAMPAIGNS) as CampaignId[]).reduce((a, k) => a + (s.hq.campaigns[k] ? CAMPAIGNS[k].boost : 0), 0);
+}
+export function monthlyRunningCost(s: GameState) {
+  const staff = s.restaurant.staff.filter(x => x.hired).length * B.wage;
+  const gmo = s.tiles.filter(t => t.gmo && t.kind === 'soy').length * B.gmoMonthly;
+  const vit = s.feedlot.useVitamins ? B.vitaminMonthly : 0;
+  const mk = (Object.keys(CAMPAIGNS) as CampaignId[]).reduce((a, k) => a + (s.hq.campaigns[k] ? CAMPAIGNS[k].cost : 0), 0);
+  const pr = (Object.keys(PRS) as PRId[]).reduce((a, k) => a + (s.hq.pr[k] ? PRS[k].cost : 0), 0);
+  return { staff, farm: gmo + vit, marketing: mk, pr, total: staff + gmo + vit + mk + pr };
+}
+
+export type Alert = 'none' | 'warn' | 'danger';
+export function getAlerts(s: GameState): Record<SectionId, Alert> {
+  const f = s.feedlot;
+  const minDet = Math.min(...Object.values(s.hq.detractors));
+  const r = s.restaurant;
+  return {
+    agriculture: s.tiles.some(t => t.kind === 'barren') || f.fodder < 25 ? 'warn' : 'none',
+    feedlot: f.sickCows > 0 ? 'danger' : f.fodder < 20 || f.cows === 0 ? 'warn' : 'none',
+    restaurant: r.patties === 0 && r.burgers === 0 ? 'danger'
+      : r.staff.some(x => x.onStrike) || r.lostThisMonth > 5 ? 'warn' : 'none',
+    hq: minDet < 10 ? 'danger' : minDet < 25 ? 'warn' : 'none',
+  };
+}
+
+// ---------- simülasyon ----------
+export function tick(s: GameState, dtReal: number, rng: Rng = Math.random) {
+  if (s.screen !== 'playing' || s.speed === 0) return;
+  const dt = dtReal * s.speed;
+  const r = s.restaurant;
+  const f = s.feedlot;
+  const perSec = 1 / B.monthSeconds;
+
+  // Ahır: yem tüketimi + köfte
+  const healthy = Math.max(0, f.cows - f.sickCows);
+  const eat = healthy * B.fodderPerCow * (f.useFiller ? 0.6 : 1) * perSec * dt;
+  if (healthy > 0 && f.fodder > 0) {
+    f.fodder = Math.max(0, f.fodder - eat);
+    const rate = 0.28 * (f.useVitamins ? 1.45 : 1);
+    f.progress += healthy * rate * perSec * dt;
+    while (f.progress >= 1 && f.cows > 0) {
+      f.progress -= 1;
+      f.cows -= 1;
+      const made = Math.round(B.pattiesPerCowMonth * 3 * (f.useExtraMix ? 1.35 : 1));
+      r.patties += made;
+      f.pattiesTotal += made;
+    }
+  }
+
+  // Restoran: aşçılar
+  for (let i = 0; i < 3; i++) {
+    const st = r.staff[i];
+    if (!activeStaff(st)) continue;
+    st.boost = Math.max(0, st.boost - dt);
+    const speed = 2 * (st.boost > 0 ? 1.5 : 1) * (st.morale < 30 ? 0.6 : 1);
+    if (r.patties >= 1 && r.burgers < 30) {
+      st.work += dt * speed;
+      while (st.work >= 1 && r.patties >= 1 && r.burgers < 30) {
+        st.work -= 1; r.patties -= 1; r.burgers += 1;
+      }
+    }
+  }
+  // müşteri gelişi
+  r.arrivalTimer -= dt;
+  if (r.arrivalTimer <= 0) {
+    const demand = monthlyDemand(s);
+    r.arrivalTimer += B.monthSeconds / demand * (0.7 + rng() * 0.6);
+    const desks = [0, 1, 2].filter(d => activeStaff(r.staff[3 + d]));
+    if (desks.length === 0 || r.customers.length > 12) {
+      r.lostThisMonth++;
+    } else {
+      const d = desks.reduce((a, b) =>
+        r.customers.filter(c => c.desk === a).length <= r.customers.filter(c => c.desk === b).length ? a : b);
+      r.customers.push({ id: s.nextId++, desk: d, patience: 18, seed: rng() });
+    }
+  }
+  // kasiyerler
+  for (let d = 0; d < 3; d++) {
+    const st = r.staff[3 + d];
+    if (!activeStaff(st)) continue;
+    st.boost = Math.max(0, st.boost - dt);
+    const q = r.customers.filter(c => c.desk === d);
+    if (q.length && r.burgers >= 1) {
+      st.work += dt * 1.7 * (st.boost > 0 ? 1.5 : 1) * (st.morale < 30 ? 0.6 : 1);
+      while (st.work >= 1 && r.burgers >= 1 && q.length) {
+        st.work -= 1;
+        const c = q.shift()!;
+        r.customers = r.customers.filter(x => x.id !== c.id);
+        r.burgers -= 1;
+        s.cash += B.mealPrice; s.acc.sales += B.mealPrice;
+        r.soldThisMonth++; r.soldTotal++;
+        r.coins.push({ id: s.nextId++, desk: d, age: 0, amount: B.mealPrice });
+      }
+    } else st.work = Math.min(st.work, 0.9);
+  }
+  // sabır
+  for (const c of r.customers) c.patience -= dt;
+  const before = r.customers.length;
+  r.customers = r.customers.filter(c => c.patience > 0);
+  r.lostThisMonth += before - r.customers.length;
+  for (const c of r.coins) c.age += dtReal;
+  r.coins = r.coins.filter(c => c.age < 1.2);
+
+  s.monthProgress += dt * perSec;
+  if (s.monthProgress >= 1) { s.monthProgress -= 1; monthEnd(s, rng); }
+}
+
+export function monthEnd(s: GameState, rng: Rng = Math.random) {
+  const f = s.feedlot;
+  const r = s.restaurant;
+  const label = monthLabel(s.monthIndex);
+
+  // tarım
+  for (const t of s.tiles) {
+    if (t.kind === 'soy') {
+      f.fodder = Math.min(400, f.fodder + B.soyYield * (t.fertility / 100) * (t.gmo ? B.gmoYieldBonus : 1));
+      t.fertility -= t.gmo ? 14 : 8;
+    } else if (t.kind === 'pasture') {
+      f.growth += 0.6 * t.density * (t.fertility / 100 + 0.3);
+      t.fertility -= [0, 2, 4, 7][t.density];
+    } else if (t.kind === 'empty') {
+      t.fertility = Math.min(100, t.fertility + 8);
+    }
+    if ((t.kind === 'soy' || t.kind === 'pasture') && t.fertility <= 0) {
+      t.fertility = 0; t.kind = 'barren'; t.gmo = false;
+      notify(s, 'Bir arazi çoraklaştı! İyileştirmen gerek. 🏜️', 'danger');
+    }
+  }
+  const room = f.capacity - f.cows;
+  const born = Math.min(room, Math.floor(f.growth));
+  f.cows += born; f.growth -= Math.floor(f.growth);
+  if (f.growth > 3) f.growth = 3;
+
+  // hastalık
+  const risk = (f.useFiller ? 0.04 : 0) + (f.useExtraMix ? 0.05 : 0);
+  if (risk > 0) {
+    for (let i = 0; i < f.cows - f.sickCows; i++) if (rng() < risk) f.sickCows++;
+    if (f.sickCows > 0) notify(s, `${f.sickCows} inek hasta! Veterineri ara 🩹`, 'danger');
+  }
+
+  // masraflar
+  const c = monthlyRunningCost(s);
+  s.cash -= c.total;
+  s.acc.staff += c.staff; s.acc.farm += c.farm; s.acc.marketing += c.marketing; s.acc.pr += c.pr;
+
+  // çalışan morali
+  for (const st of r.staff) {
+    if (!st.hired) continue;
+    st.morale = clamp(st.morale - 8 + (s.hq.detractors.workers > 60 ? 3 : 0), 0, 100);
+    if (st.morale <= 0 && !st.onStrike) {
+      st.onStrike = true;
+      notify(s, `${st.role === 'cook' ? 'Bir aşçı' : 'Bir kasiyer'} greve gitti! Rozetle ikna et 🪧`, 'danger');
+    }
+  }
+
+  // memnuniyet hedefleri
+  const cleared = Math.max(0, 5 - count(s, 'forest') - count(s, 'park')) ; // 3 orman + 2 park başlangıç
+  const barren = count(s, 'barren');
+  const gmo = s.tiles.filter(t => t.gmo).length;
+  const hired = r.staff.filter(x => x.hired);
+  const avgMorale = hired.length ? hired.reduce((a, x) => a + x.morale, 0) / hired.length : 60;
+  const strikes = r.staff.filter(x => x.onStrike).length;
+  const cp = s.hq.campaigns, pr = s.hq.pr;
+  const target: Record<DetractorId, number> = {
+    consumers: 70 - f.sickCows * 15 - (f.useFiller ? 15 : 0) - (f.useExtraMix ? 20 : 0) + (pr.hygiene ? 25 : 0) + (cp.food_guide ? 10 : 0),
+    nature: 70 - cleared * 12 - barren * 8 - gmo * 5 + (pr.trees ? 25 : 0),
+    workers: 70 + (avgMorale - 60) * 0.5 - strikes * 25,
+    health: 70 - (f.useVitamins ? 15 : 0) - (f.useExtraMix ? 15 : 0) - (f.useFiller ? 10 : 0) + (pr.dietitian ? 25 : 0) + (cp.food_guide ? 10 : 0) - (cp.kids_toy ? 10 : 0),
+    locals: 70 - (s.villageBribed ? 25 : 0) + (pr.municipality ? 25 : 0) + (cp.neighborhood ? 10 : 0),
+  };
+  const ids = Object.keys(target) as DetractorId[];
+  for (const d of ids) {
+    const cur = s.hq.detractors[d];
+    s.hq.detractors[d] = clamp(cur + (clamp(target[d], 0, 100) - cur) * 0.3, 0, 100);
+  }
+
+  // marka
+  const angry = ids.filter(d => s.hq.detractors[d] < 25).length;
+  const brandTarget = clamp(20 + campaignBoost(s) - angry * 8 - (r.lostThisMonth > 8 ? 4 : 0) + (r.soldThisMonth > 40 ? 4 : 0), 0, 100);
+  s.hq.brand += (brandTarget - s.hq.brand) * 0.4;
+
+  // cezalar
+  let fines = f.sickCows * 300;
+  for (const d of ids) if (s.hq.detractors[d] < 15) fines += 400;
+  if (fines > 0) {
+    s.cash -= fines; s.acc.fines += fines;
+    notify(s, `Protesto ve ceza zararı: ${fmt(fines)} 📣`, 'danger');
+  }
+
+  // kayıt
+  const net = s.acc.sales - s.acc.staff - s.acc.farm - s.acc.marketing - s.acc.pr - s.acc.fines;
+  s.history.push({
+    index: s.monthIndex, label, sales: s.acc.sales, staff: s.acc.staff, farm: s.acc.farm,
+    marketing: s.acc.marketing, pr: s.acc.pr, fines: s.acc.fines, net, cash: s.cash,
+  });
+  if (s.history.length > 24) s.history.shift();
+  s.acc = { sales: 0, staff: 0, farm: 0, marketing: 0, pr: 0, fines: 0 };
+  r.soldThisMonth = 0; r.lostThisMonth = 0;
+  s.monthIndex++;
+  s.peakCash = Math.max(s.peakCash, s.cash);
+  notify(s, `${label} bitti: net ${fmt(net)}`, net >= 0 ? 'good' : 'warn');
+
+  // başarımlar
+  const ms = (key: string, cond: boolean, text: string) => {
+    if (cond && !s.milestones.includes(key)) { s.milestones.push(key); notify(s, `🏅 ${text}`, 'good'); }
+  };
+  ms('100k', s.cash >= 100000, 'İlk ₺100.000!');
+  ms('year', s.monthIndex >= 12, '1 yıl hayatta kaldın!');
+  ms('500', r.soldTotal >= 500, '500 menü satıldı!');
+  ms('happy', r.staff.filter(x => x.hired).length >= 4 && avgMorale > 70, 'Mutlu ekip!');
+
+  // oyun sonu
+  const boycott = ids.filter(d => s.hq.detractors[d] <= 5).length >= 3;
+  if (s.cash < B.bankruptcy) { s.screen = 'gameover'; s.gameOverReason = 'İflas! Borçlar çok büyüdü.'; }
+  else if (boycott) { s.screen = 'gameover'; s.gameOverReason = 'Boykot! Üç grup birden bizden vazgeçti.'; }
+  if (s.screen === 'gameover') s.speed = 0;
+}
+
+// ---------- kayıt ----------
+const KEY = 'burger-kralligi-save-v1';
+export function saveGame(s: GameState) {
+  try { localStorage.setItem(KEY, JSON.stringify({ ...s, screen: 'playing', speed: 0 })); } catch { /* yoksay */ }
+}
+export function loadGame(): GameState | null {
+  try {
+    const raw = localStorage.getItem(KEY);
+    return raw ? (JSON.parse(raw) as GameState) : null;
+  } catch { return null; }
+}
+export const hasSave = () => { try { return !!localStorage.getItem(KEY); } catch { return false; } };
