@@ -44,7 +44,7 @@ export function createInitialState(): GameState {
       brand: 20,
     },
     history: [], acc: { sales: 0, staff: 0, farm: 0, marketing: 0, pr: 0, fines: 0 },
-    notices: [{ id: 0, text: 'Burger Krallığına hoş geldin! Önce zamanı başlat. 🍔', tone: 'info' }],
+    notices: [{ id: 0, text: 'Burger Krallığına hoş geldin! Önce zamanı başlat.', tone: 'info' }],
     nextId: 1, milestones: [], peakCash: B.startCash, gameOverReason: '',
   };
 }

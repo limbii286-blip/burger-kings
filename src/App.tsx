@@ -1,26 +1,83 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AgricultureScene } from './components/AgricultureScene';
 import { FeedlotScene } from './components/FeedlotScene';
 import { HeadquartersScene } from './components/HeadquartersScene';
 import { RestaurantScene } from './components/RestaurantScene';
 import { Budget, Community, GameOver, PauseMenu, TitleScreen, Trend, Tutorial } from './components/Modals';
 import type { Sel } from './components/shared';
+import {
+  BadgeIcon,
+  BudgetIcon,
+  BurgerIcon,
+  CartoonIcon,
+  ChartIcon,
+  CoinIcon,
+  CowIcon,
+  CrownIcon,
+  DaisyIcon,
+  DietitianIcon,
+  DnaIcon,
+  DropperIcon,
+  EnvelopeIcon,
+  FactoryIcon,
+  FireXIcon,
+  FoodGuideIcon,
+  GroupIcon,
+  HireIcon,
+  HygieneIcon,
+  KidsToyIcon,
+  MapleLeafIcon,
+  MinusIcon,
+  MixBowlIcon,
+  NeighborhoodIcon,
+  PastureIcon,
+  PlantHealIcon,
+  PlusIcon,
+  SnowflakeIcon,
+  SoyIcon,
+  SunIcon,
+  TownHallIcon,
+  TractorIcon,
+  TreeFundIcon,
+  VetIcon,
+  WarnFingerIcon,
+} from './components/art/Icons';
 import { B, CAMPAIGNS, PRS, fmt, monthLabel, seasonOf } from './game/balance';
 import * as A from './game/audio';
 import * as E from './game/engine';
 import type { CampaignId, GameState, GameSpeed, PRId, SectionId } from './game/types';
 
-interface Action { key: string; icon: string; label: string; desc: string; cost?: string; run: () => void; active?: boolean; disabled?: boolean }
+interface Action {
+  key: string;
+  icon: ReactNode;
+  label: string;
+  desc: string;
+  cost?: string;
+  run: () => void;
+  active?: boolean;
+  disabled?: boolean;
+}
 type ModalId = null | 'tutorial' | 'menu' | 'community' | 'trend' | 'budget';
 
-const SECTIONS: { id: SectionId; icon: string; name: string }[] = [
-  { id: 'agriculture', icon: '🚜', name: 'Çiftlik' },
-  { id: 'feedlot', icon: '🐄', name: 'Ahır' },
-  { id: 'restaurant', icon: '🍔', name: 'Restoran' },
-  { id: 'hq', icon: '👑', name: 'Genel Merkez' },
+const SECTIONS: { id: SectionId; icon: ReactNode; name: string }[] = [
+  { id: 'agriculture', icon: <TractorIcon size={32} />, name: 'Çiftlik' },
+  { id: 'feedlot', icon: <CowIcon size={32} />, name: 'Ahır' },
+  { id: 'restaurant', icon: <BurgerIcon size={32} />, name: 'Restoran' },
+  { id: 'hq', icon: <CrownIcon size={32} />, name: 'Genel Merkez' },
 ];
-const SEASON = { winter: '❄️', spring: '🌼', summer: '☀️', autumn: '🍁' };
-const dockPos = [{ l: 1.3, b: 11.5 }, { l: 7.5, b: 11.5 }, { l: 13.7, b: 11.5 }, { l: 19.9, b: 11.5 }];
+const SEASON_ICON = {
+  winter: <SnowflakeIcon size={20} />,
+  spring: <DaisyIcon size={20} />,
+  summer: <SunIcon size={20} />,
+  autumn: <MapleLeafIcon size={20} />,
+};
+// Positioned smoothly along the quarter-arc curved red dock
+const dockPos = [
+  { l: 1.4, b: 17.5 },
+  { l: 7.4, b: 16.5 },
+  { l: 13.4, b: 13.5 },
+  { l: 18.8, b: 8.6 },
+];
 
 export default function App() {
   const [s, setS] = useState<GameState>(() => E.createInitialState());
@@ -38,7 +95,6 @@ export default function App() {
     const n = structuredClone(ref.current); fn(n); commit(n);
   }, [commit]);
 
-  // oyun döngüsü
   useEffect(() => {
     let raf = 0, last = performance.now();
     const loop = (now: number) => {
@@ -62,7 +118,6 @@ export default function App() {
     return () => cancelAnimationFrame(raf);
   }, [commit]);
 
-  // bildirimleri zamanla temizle
   useEffect(() => {
     const t = setInterval(() => {
       if (ref.current.notices.length) mutate(g => { g.notices.shift(); });
@@ -70,13 +125,11 @@ export default function App() {
     return () => clearInterval(t);
   }, [mutate]);
 
-  const click = (fn: () => void) => () => { A.playClick(); fn(); };
   const setSpeed = (sp: GameSpeed) => { A.playClick(); mutate(g => { g.speed = sp; }); };
   const startNew = () => { const n = E.createInitialState(); n.screen = 'playing'; n.speed = 0; commit(n); setSel(null); setModal(null); A.playSparkle(); };
   const openMenu = () => { A.playClick(); setPrevSpeed(s.speed); mutate(g => { g.speed = 0; }); setModal('menu'); };
   const closeMenu = () => { A.playClick(); mutate(g => { g.speed = prevSpeed; }); setModal(null); };
 
-  // ---------- eylemler ----------
   const actions = (): Action[] => {
     if (!sel) return [];
     const m = (fn: (g: GameState) => void) => () => { A.playClick(); mutate(fn); };
@@ -85,59 +138,73 @@ export default function App() {
       const id = t.id;
       const out: Action[] = [];
       if (t.kind === 'empty' || t.kind === 'forest' || t.kind === 'park') {
-        out.push({ key: 'soy', icon: '🌱', label: 'Soya ek', desc: 'Araziyi soya tarlasına çevir. Yem üretir.', cost: fmt(B.soyCost), run: m(g => E.tileAction(g, id, 'soy')), disabled: s.cash < B.soyCost });
-        out.push({ key: 'pas', icon: '🐄', label: 'Mera kur', desc: 'Mera aç. Aylık yeni inek yetişir.', cost: fmt(B.pastureCost), run: m(g => { E.tileAction(g, id, 'pasture'); A.playMoo(); }), disabled: s.cash < B.pastureCost });
+        out.push({ key: 'soy', icon: <SoyIcon />, label: 'Soya ek', desc: 'Araziyi soya tarlasına çevir. Yem üretir.', cost: fmt(B.soyCost), run: m(g => E.tileAction(g, id, 'soy')), disabled: s.cash < B.soyCost });
+        out.push({ key: 'pas', icon: <PastureIcon />, label: 'Mera kur', desc: 'Mera aç. Aylık yeni inek yetişir.', cost: fmt(B.pastureCost), run: m(g => { E.tileAction(g, id, 'pasture'); A.playMoo(); }), disabled: s.cash < B.pastureCost });
       }
       if (t.kind === 'soy') {
-        out.push({ key: 'pas', icon: '🐄', label: 'Meraya çevir', desc: 'Soya tarlasını meraya dönüştür.', cost: fmt(B.pastureCost), run: m(g => E.tileAction(g, id, 'pasture')), disabled: s.cash < B.pastureCost });
-        out.push({ key: 'gmo', icon: '🧬', label: 'Süper gübre', desc: 'Verimi %40 artırır ama toprağı hızla yorar, doğa dostları üzülür.', cost: `aylık ${fmt(B.gmoMonthly)}`, run: m(g => E.tileAction(g, id, 'gmo')), active: t.gmo });
+        out.push({ key: 'pas', icon: <PastureIcon />, label: 'Meraya çevir', desc: 'Soya tarlasını meraya dönüştür.', cost: fmt(B.pastureCost), run: m(g => E.tileAction(g, id, 'pasture')), disabled: s.cash < B.pastureCost });
+        out.push({ key: 'gmo', icon: <DnaIcon />, label: 'Süper gübre', desc: 'Verimi %40 artırır ama toprağı hızla yorar, doğa dostları üzülür.', cost: `aylık ${fmt(B.gmoMonthly)}`, run: m(g => E.tileAction(g, id, 'gmo')), active: t.gmo });
       }
       if (t.kind === 'pasture') {
-        out.push({ key: 'soy', icon: '🌱', label: 'Soyaya çevir', desc: 'Meraya veda, soya tarlası olsun.', cost: fmt(B.pastureCost), run: m(g => E.tileAction(g, id, 'soy')), disabled: s.cash < B.pastureCost });
-        out.push({ key: 'up', icon: '➕', label: 'Sürüyü artır', desc: 'Daha çok inek, daha hızlı yorulan toprak.', run: m(g => E.tileAction(g, id, 'densUp')) });
-        out.push({ key: 'dn', icon: '➖', label: 'Sürüyü azalt', desc: 'Daha az inek, toprak dinlenir.', run: m(g => E.tileAction(g, id, 'densDown')) });
+        out.push({ key: 'soy', icon: <SoyIcon />, label: 'Soyaya çevir', desc: 'Meraya veda, soya tarlası olsun.', cost: fmt(B.pastureCost), run: m(g => E.tileAction(g, id, 'soy')), disabled: s.cash < B.pastureCost });
+        out.push({ key: 'up', icon: <PlusIcon />, label: 'Sürüyü artır', desc: 'Daha çok inek, daha hızlı yorulan toprak.', run: m(g => E.tileAction(g, id, 'densUp')) });
+        out.push({ key: 'dn', icon: <MinusIcon />, label: 'Sürüyü azalt', desc: 'Daha az inek, toprak dinlenir.', run: m(g => E.tileAction(g, id, 'densDown')) });
       }
       if (t.kind === 'soy' || t.kind === 'pasture')
-        out.push({ key: 'sell', icon: '💰', label: 'Araziyi sat', desc: 'Araziyi boşalt ve para kazan. Boş arazi dinlenir.', cost: `+${fmt(B.sellValue)}`, run: m(g => E.tileAction(g, id, 'sell')) });
+        out.push({ key: 'sell', icon: <CoinIcon />, label: 'Araziyi sat', desc: 'Araziyi boşalt ve para kazan. Boş arazi dinlenir.', cost: `+${fmt(B.sellValue)}`, run: m(g => E.tileAction(g, id, 'sell')) });
       if (t.kind === 'barren')
-        out.push({ key: 'heal', icon: '🪴', label: 'Toprağı iyileştir', desc: 'Çorak toprağı yeniden canlandır.', cost: fmt(B.sellValue), run: m(g => E.tileAction(g, id, 'heal')), disabled: s.cash < B.sellValue });
+        out.push({ key: 'heal', icon: <PlantHealIcon />, label: 'Toprağı iyileştir', desc: 'Çorak toprağı yeniden canlandır.', cost: fmt(B.sellValue), run: m(g => E.tileAction(g, id, 'heal')), disabled: s.cash < B.sellValue });
       return out;
     }
     if (sel.k === 'town') {
       if (s.villageBribed) return [];
-      return [{ key: 'permit', icon: '✉️', label: 'Köy izni al', desc: 'Muhtara hediye gönder, köy arazileri açılsın. Yerel halk üzülür.', cost: fmt(B.villageBribe), run: m(g => E.buyVillagePermit(g)), disabled: s.cash < B.villageBribe }];
+      return [{ key: 'permit', icon: <EnvelopeIcon />, label: 'Köy izni al', desc: 'Muhtara hediye gönder, köy arazileri açılsın. Yerel halk üzülür.', cost: fmt(B.villageBribe), run: m(g => E.buyVillagePermit(g)), disabled: s.cash < B.villageBribe }];
     }
     if (sel.k === 'silo') return [
-      { key: 'fil', icon: '🏭', label: 'Dolgu katkı', desc: 'Yemi %40 uzatır ama inekler hasta olabilir, tüketici kızar.', cost: 'bedava', run: m(g => E.toggleFeed(g, 'useFiller')), active: s.feedlot.useFiller },
-      { key: 'vit', icon: '💊', label: 'Büyüme vitamini', desc: 'İnekler %45 hızlı köfteye hazır. Sağlıkçılar şüpheli bakar.', cost: `aylık ${fmt(B.vitaminMonthly)}`, run: m(g => E.toggleFeed(g, 'useVitamins')), active: s.feedlot.useVitamins },
+      { key: 'fil', icon: <FactoryIcon />, label: 'Dolgu katkı', desc: 'Yemi %40 uzatır ama inekler hasta olabilir, tüketici kızar.', cost: 'bedava', run: m(g => E.toggleFeed(g, 'useFiller')), active: s.feedlot.useFiller },
+      { key: 'vit', icon: <DropperIcon />, label: 'Büyüme vitamini', desc: 'İnekler %45 hızlı köfteye hazır. Sağlıkçılar şüpheli bakar.', cost: `aylık ${fmt(B.vitaminMonthly)}`, run: m(g => E.toggleFeed(g, 'useVitamins')), active: s.feedlot.useVitamins },
     ];
     if (sel.k === 'machine') return [
-      { key: 'mix', icon: '🧪', label: 'Ekstra karışım', desc: 'Her inekten %35 fazla köfte! Hastalık ve skandal riski yüksek.', cost: 'bedava', run: m(g => E.toggleFeed(g, 'useExtraMix')), active: s.feedlot.useExtraMix },
+      { key: 'mix', icon: <MixBowlIcon />, label: 'Ekstra karışım', desc: 'Her inekten %35 fazla köfte! Hastalık ve skandal riski yüksek.', cost: 'bedava', run: m(g => E.toggleFeed(g, 'useExtraMix')), active: s.feedlot.useExtraMix },
     ];
     if (sel.k === 'farmer') return [
-      { key: 'vet', icon: '🩺', label: 'Veteriner çağır', desc: 'Tüm hasta inekleri iyileştirir.', cost: fmt(s.feedlot.sickCows * B.vetCost), run: m(g => E.treatSick(g)), disabled: s.feedlot.sickCows === 0 || s.cash < s.feedlot.sickCows * B.vetCost },
+      { key: 'vet', icon: <VetIcon />, label: 'Veteriner çağır', desc: 'Tüm hasta inekleri iyileştirir.', cost: fmt(s.feedlot.sickCows * B.vetCost), run: m(g => E.treatSick(g)), disabled: s.feedlot.sickCows === 0 || s.cash < s.feedlot.sickCows * B.vetCost },
     ];
     if (sel.k === 'staff') {
       const idx = sel.idx, st = s.restaurant.staff[idx];
-      if (!st.hired) return [{ key: 'hire', icon: '➕', label: st.role === 'cook' ? 'Aşçı al' : 'Kasiyer al', desc: 'Yeni ekip arkadaşı işe al.', cost: `aylık ${fmt(B.wage)}`, run: m(g => E.hire(g, idx)) }];
+      if (!st.hired) return [{ key: 'hire', icon: <HireIcon />, label: st.role === 'cook' ? 'Aşçı al' : 'Kasiyer al', desc: 'Yeni ekip arkadaşı işe al.', cost: `aylık ${fmt(B.wage)}`, run: m(g => E.hire(g, idx)) }];
       return [
-        { key: 'rw', icon: '🏅', label: 'Rozet ver', desc: 'Moral +35, grevi bitirir.', cost: fmt(B.badgeCost), run: m(g => { E.reward(g, idx); A.playSparkle(); }), disabled: s.cash < B.badgeCost },
-        { key: 'dc', icon: '☝️', label: 'Uyar', desc: 'Kısa süre hızlı çalıştırır ama morali düşürür, sendika üzülür.', run: m(g => E.discipline(g, idx)) },
-        { key: 'fr', icon: '❌', label: 'İşten çıkar', desc: 'Maaş tasarrufu, ama sendika memnun olmaz.', run: m(g => E.fire(g, idx)) },
+        { key: 'rw', icon: <BadgeIcon />, label: 'Rozet ver', desc: 'Moral +35, grevi bitirir.', cost: fmt(B.badgeCost), run: m(g => { E.reward(g, idx); A.playSparkle(); }), disabled: s.cash < B.badgeCost },
+        { key: 'dc', icon: <WarnFingerIcon />, label: 'Uyar', desc: 'Kısa süre hızlı çalıştırır ama morali düşürür, sendika üzülür.', run: m(g => E.discipline(g, idx)) },
+        { key: 'fr', icon: <FireXIcon />, label: 'İşten çıkar', desc: 'Maaş tasarrufu, ama sendika memnun olmaz.', run: m(g => E.fire(g, idx)) },
       ];
     }
     if (sel.k === 'room') {
       if (sel.room === 'board') return [
-        { key: 'com', icon: '👥', label: 'Topluluk nabzı', desc: '5 grubun mutluluğunu gör.', run: () => { A.playClick(); setModal('community'); } },
-        { key: 'trd', icon: '📈', label: 'Kâr trendi', desc: 'Aylık net kâr grafiği.', run: () => { A.playClick(); setModal('trend'); } },
-        { key: 'bud', icon: '📒', label: 'Bütçe defteri', desc: 'Gelir ve gider detayları.', run: () => { A.playClick(); setModal('budget'); } },
+        { key: 'com', icon: <GroupIcon />, label: 'Topluluk nabzı', desc: '5 grubun mutluluğunu gör.', run: () => { A.playClick(); setModal('community'); } },
+        { key: 'trd', icon: <ChartIcon />, label: 'Kâr trendi', desc: 'Aylık net kâr grafiği.', run: () => { A.playClick(); setModal('trend'); } },
+        { key: 'bud', icon: <BudgetIcon />, label: 'Bütçe defteri', desc: 'Gelir ve gider detayları.', run: () => { A.playClick(); setModal('budget'); } },
       ];
-      if (sel.room === 'marketing') return (Object.keys(CAMPAIGNS) as CampaignId[]).map(k => ({
-        key: k, icon: { food_guide: '🥗', neighborhood: '🏘️', kids_toy: '🧸', cartoon: '📺' }[k], label: CAMPAIGNS[k].name, desc: CAMPAIGNS[k].desc,
-        cost: `aylık ${fmt(CAMPAIGNS[k].cost)}`, run: m(g => E.toggleCampaign(g, k)), active: s.hq.campaigns[k],
-      }));
+      if (sel.room === 'marketing') {
+        const icons: Record<CampaignId, ReactNode> = {
+          food_guide: <FoodGuideIcon />,
+          neighborhood: <NeighborhoodIcon />,
+          kids_toy: <KidsToyIcon />,
+          cartoon: <CartoonIcon />,
+        };
+        return (Object.keys(CAMPAIGNS) as CampaignId[]).map(k => ({
+          key: k, icon: icons[k], label: CAMPAIGNS[k].name, desc: CAMPAIGNS[k].desc,
+          cost: `aylık ${fmt(CAMPAIGNS[k].cost)}`, run: m(g => E.toggleCampaign(g, k)), active: s.hq.campaigns[k],
+        }));
+      }
+      const prIcons: Record<PRId, ReactNode> = {
+        municipality: <TownHallIcon />,
+        trees: <TreeFundIcon />,
+        hygiene: <HygieneIcon />,
+        dietitian: <DietitianIcon />,
+      };
       return (Object.keys(PRS) as PRId[]).map(k => ({
-        key: k, icon: { municipality: '🏛️', trees: '🌳', hygiene: '🧼', dietitian: '🥦' }[k], label: PRS[k].name, desc: PRS[k].desc,
+        key: k, icon: prIcons[k], label: PRS[k].name, desc: PRS[k].desc,
         cost: `aylık ${fmt(PRS[k].cost)}`, run: m(g => E.togglePR(g, k)), active: s.hq.pr[k],
       }));
     }
@@ -162,11 +229,11 @@ export default function App() {
     if (sel.k === 'town') return `Yeşilköy · ${s.villageBribed ? 'Köy arazileri açık' : 'Köy arazileri kilitli'}`;
     if (sel.k === 'silo') return `Yem-Matik · Yem: ${Math.round(f.fodder)} · Dolgu: ${f.useFiller ? 'açık' : 'kapalı'} · Vitamin: ${f.useVitamins ? 'açık' : 'kapalı'}`;
     if (sel.k === 'machine') return `Köfte-Matik · Üretilen köfte: ${f.pattiesTotal} · Ekstra karışım: ${f.useExtraMix ? 'açık' : 'kapalı'}`;
-    if (sel.k === 'farmer') return f.sickCows ? `Çiftçi: ${f.sickCows} hasta inek var!` : 'Çiftçi: Tüm inekler sağlıklı 💚';
+    if (sel.k === 'farmer') return f.sickCows ? `Çiftçi: ${f.sickCows} hasta inek var!` : 'Çiftçi: Tüm inekler sağlıklı';
     if (sel.k === 'staff') {
       const st = r.staff[sel.idx];
       const nm = st.role === 'cook' ? 'Aşçı' : 'Kasiyer';
-      return st.hired ? `${nm} · Moral: ${st.onStrike ? 'GREVDE 🪧' : Math.round(st.morale) + '%'}` : `Boş kadro (${nm})`;
+      return st.hired ? `${nm} · Moral: ${st.onStrike ? 'GREVDE' : Math.round(st.morale) + '%'}` : `Boş kadro (${nm})`;
     }
     return { board: 'Yönetim Odası', marketing: 'Pazarlama Stüdyosu', pr: 'Halkla İlişkiler Ofisi' }[sel.room];
   };
@@ -185,7 +252,8 @@ export default function App() {
       <div className="toasts">{s.notices.slice(-3).map(n => <div key={n.id} className={`toast ${n.tone}`}>{n.text}</div>)}</div>
 
       <div className="timebox">
-        <span>{monthLabel(s.monthIndex)}</span><span>{SEASON[season]}</span>
+        <span>{monthLabel(s.monthIndex)}</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center' }}>{SEASON_ICON[season]}</span>
         <button className={s.speed === 0 ? 'on' : ''} onClick={() => setSpeed(0)} title="Duraklat">❚❚</button>
         <button className={s.speed === 1 ? 'on' : ''} onClick={() => setSpeed(1)} title="Normal">▶</button>
         <button className={s.speed === 2 ? 'on' : ''} onClick={() => setSpeed(2)} title="Hızlı">▶▶</button>
@@ -207,7 +275,13 @@ export default function App() {
         <div className="pill">{hover ? hover.label : SECTIONS.find(x => x.id === s.section)!.name}</div>
         <div className="grow">{hover ? `${hover.desc}${hover.cost ? ` · ${hover.cost}` : ''}${hover.active ? ' · AÇIK' : ''}` : info()}</div>
       </div>
-      <div className="dock-wrap" />
+
+      {/* Curved quarter-arc SVG dock matching original McDonald's Videogame */}
+      <svg className="dock-svg" viewBox="0 0 265 180" preserveAspectRatio="none">
+        <path d="M0,2 Q190,6 262,180 L0,180 Z" fill="#d62828" stroke="#8e171d" strokeWidth="4" />
+        <path d="M0,12 Q180,16 250,180" fill="none" stroke="#ffd166" strokeWidth="2.5" opacity=".7" />
+      </svg>
+
       {SECTIONS.map((x, i) => (
         <button key={x.id} className={`secbtn ${s.section === x.id ? 'on' : ''}`} title={x.name} onClick={() => pickSection(x.id)}
           style={{ left: `${dockPos[i].l}%`, bottom: `${dockPos[i].b}%`, position: 'absolute' }}>
@@ -228,7 +302,7 @@ export default function App() {
       {modal === 'menu' && (
         <PauseMenu sound={sound} onContinue={closeMenu}
           onHelp={() => { setTPage(0); setModal('tutorial'); }}
-          onSave={() => { E.saveGame(s); setSaved(true); mutate(g => E.notify(g, 'Oyun kaydedildi 💾', 'good')); }}
+          onSave={() => { E.saveGame(s); setSaved(true); mutate(g => E.notify(g, 'Oyun kaydedildi', 'good')); }}
           onSound={() => { A.setSound(!sound); setSoundState(!sound); }}
           onQuit={() => { mutate(g => { g.screen = 'title'; }); setModal(null); }} />
       )}
