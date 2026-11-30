@@ -1,6 +1,25 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
-// `bun run build` → dist/index.html tek dosya; çift tıklayınca sunucusuz açılır.
-export default defineConfig({ base: './', plugins: [react(), viteSingleFile()] });
+const devEntryRewrite = (): Plugin => ({
+  name: 'dev-entry-rewrite',
+  configureServer(server) {
+    server.middlewares.use((req, _res, next) => {
+      if (req.url === '/' || req.url === '/index.html') {
+        req.url = '/app.html';
+      }
+      next();
+    });
+  },
+});
+
+export default defineConfig({
+  base: './',
+  plugins: [devEntryRewrite(), react(), viteSingleFile()],
+  build: {
+    rollupOptions: {
+      input: 'app.html',
+    },
+  },
+});
