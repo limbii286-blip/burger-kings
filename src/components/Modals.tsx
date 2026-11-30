@@ -1,3 +1,4 @@
+import titleHero from '../assets/title-hero.jpg';
 import { DETRACTORS, TUTORIAL, fmt } from '../game/balance';
 import type { DetractorId, GameState } from '../game/types';
 import {
@@ -12,7 +13,7 @@ import {
   TownHallIcon,
   BadgeIcon,
 } from './art/Icons';
-import { VectorTrayIllustration, VectorPatty } from './art/Sprites';
+import { VectorPatty } from './art/Sprites';
 
 export function Modal({ children, onClose }: { children: React.ReactNode; onClose?: () => void }) {
   return (
@@ -32,7 +33,20 @@ export function TitleScreen(p: {
 }) {
   return (
     <Modal>
-      <VectorTrayIllustration width={230} />
+      <img
+        src={titleHero}
+        alt="Burger Krallığı"
+        style={{
+          width: 260,
+          height: 170,
+          objectFit: 'cover',
+          borderRadius: 16,
+          border: '4px solid #ffd166',
+          boxShadow: '0 6px 16px #0003',
+          display: 'block',
+          margin: '0 auto .5em',
+        }}
+      />
       <h2>Burger Krallığı</h2>
       <p>Çiftlikten restorana, sevimli burger imparatorluğunu sen kur!</p>
       <button className="btn red" onClick={p.onNew}>YENİ OYUN</button>

@@ -1,5 +1,6 @@
+import bgHq from '../assets/bg-hq.jpg';
 import { isSel, type SceneProps } from './shared';
-import { ChibiExec, IsoBox, VectorBurger } from './art/Sprites';
+import { ArtDefs, ChibiExec } from './art/Sprites';
 
 export function HeadquartersScene({ s, sel, setSel }: SceneProps) {
   const last = s.history[s.history.length - 1];
@@ -9,78 +10,67 @@ export function HeadquartersScene({ s, sel, setSel }: SceneProps) {
 
   return (
     <svg className="scene" viewBox="0 0 1000 570">
-      <rect width="1000" height="570" fill="#dfe6f8" />
+      <ArtDefs />
+      <image href={bgHq} x="0" y="0" width="1000" height="570" preserveAspectRatio="xMidYMid slice" />
 
-      {/* 1. Yönetim Odası */}
+      {/* 1. Yönetim Odası (Upper-Left 3D Lavender Room) */}
       <g className="hot" onClick={() => setSel({ k: 'room', room: 'board' })}>
-        <rect x="40" y="40" width="505" height="235" rx="14" fill="#d9c6f7" stroke="#4a2c2a" strokeWidth="3.5" />
-        <rect x="40" y="40" width="505" height="55" rx="12" fill="#b79ced" stroke="#4a2c2a" strokeWidth="3" />
-        <rect x="335" y="54" width="188" height="106" rx="8" fill="#1d3557" stroke="#4a2c2a" strokeWidth="3" />
-        <polyline
-          points="352,140 398,112 440,122 496,76"
-          fill="none"
-          stroke={up ? '#4cd137' : '#ff5252'}
-          strokeWidth="6"
-          strokeLinecap="round"
-          transform={up ? '' : 'translate(0,224) scale(1,-1)'}
-        />
-        <text x="429" y="152" className="label" fontSize="14" style={{ fill: '#fff' }}>
-          {up ? 'Kâr Yükseliyor' : 'Zarar Var'}
-        </text>
-        <ChibiExec x={125} y={132} shirt="#3a8dde" hair="#d4a373" scale={0.9} />
-        <ChibiExec x={225} y={132} shirt="#2b2d42" hair="#4a2c2a" scale={0.9} />
-        <ellipse cx="180" cy="182" rx="108" ry="38" fill="#8d5524" stroke="#4a2c2a" strokeWidth="3.5" />
-        <ellipse cx="180" cy="176" rx="104" ry="34" fill="#a86832" />
-        <ChibiExec x={132} y={208} shirt="#6ab04c" hair="#2b2d42" scale={0.9} />
-        <ChibiExec x={232} y={208} shirt="#e63946" hair="#e07a5f" scale={0.9} />
-        <polygon points="62,92 84,92 80,112 66,112" fill="#d4724a" stroke="#4a2c2a" strokeWidth="2" />
-        <circle cx="73" cy="80" r="14" fill="#6ab04c" stroke="#4a2c2a" strokeWidth="2" />
-        <text x="292" y="262" className="label" fontSize="21">Yönetim Odası</text>
+        <polygon points="85,120 330,15 555,145 315,285" fill="#fff0" />
+        {/* Live Trend Overlay on the 3D Dark-Navy Wall Monitor */}
+        <g transform="translate(428,96) skewY(24)">
+          <rect x="0" y="0" width="66" height="36" rx="4" fill="#102542" opacity=".92" />
+          <polyline
+            points="6,28 22,18 38,22 58,8"
+            fill="none"
+            stroke={up ? '#4cd137' : '#ff5252'}
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            transform={up ? '' : 'translate(0,36) scale(1,-1)'}
+          />
+        </g>
+        <ChibiExec x={275} y={145} shirt="#3a8dde" hair="#d4a373" scale={0.78} />
+        <ChibiExec x={360} y={185} shirt="#2b2d42" hair="#4a2c2a" scale={0.78} />
+        <rect x="175" y="284" width="150" height="26" rx="13" fill="#fff8ec" stroke="#4a2c2a" strokeWidth="2.2" opacity=".94" filter="url(#fAO)" />
+        <text x="250" y="302" className="label" fontSize="14">Yönetim Odası</text>
         {isSel(sel, { k: 'room', room: 'board' }) && (
-          <rect x="36" y="36" width="513" height="243" rx="16" className="sel" />
+          <polygon points="118,155 342,30 536,138 292,276" className="sel" />
         )}
       </g>
 
-      {/* 2. Pazarlama Stüdyosu */}
+      {/* 2. Pazarlama Stüdyosu (Bottom-Center Coral Room) */}
       <g className="hot" onClick={() => setSel({ k: 'room', room: 'marketing' })}>
-        <rect x="275" y="295" width="335" height="190" rx="16" fill="#ffcccc" stroke="#4a2c2a" strokeWidth="3.5" />
-        <rect x="275" y="295" width="335" height="44" rx="14" fill="#ff9e9e" stroke="#4a2c2a" strokeWidth="3" />
-        <rect x="305" y="302" width="44" height="32" rx="4" fill="#fff8ec" stroke="#4a2c2a" strokeWidth="2" />
-        <VectorBurger x={327} y={319} scale={0.7} />
-        <IsoBox x={345} y={392} dx1={38} dy1={18} dx2={-30} dy2={15} h={20} top="#ffd166" left="#f4a261" right="#d9823b" strokeWidth={2} />
-        <ChibiExec x={435} y={388} shirt="#f15bb5" hair="#6ab04c" scale={0.92} />
-        <rect x="495" y="366" width="66" height="48" rx="6" fill="#e63946" stroke="#4a2c2a" strokeWidth="2.5" />
-        <rect x="502" y="373" width="52" height="34" rx="3" fill="#bfe9ff" stroke="#4a2c2a" strokeWidth="1.5" />
-        <text x="442" y="324" className="label" fontSize="16">{hasCampaign} kampanya aktif</text>
-        <text x="442" y="472" className="label" fontSize="20">Pazarlama Stüdyosu</text>
+        <polygon points="315,290 455,215 610,310 470,490 315,400" fill="#fff0" />
+        <ChibiExec x={445} y={360} shirt="#f15bb5" hair="#6ab04c" scale={0.78} />
+        <rect x="360" y="455" width="190" height="28" rx="14" fill="#fff8ec" stroke="#4a2c2a" strokeWidth="2.2" opacity=".94" filter="url(#fAO)" />
+        <text x="455" y="474" className="label" fontSize="14">Pazarlama · {hasCampaign} aktif</text>
         {isSel(sel, { k: 'room', room: 'marketing' }) && (
-          <rect x="271" y="291" width="343" height="198" rx="18" className="sel" />
+          <polygon points="315,300 450,220 600,315 470,480 315,392" className="sel" />
         )}
       </g>
 
-      {/* 3. Halkla İlişkiler Ofisi */}
+      {/* 3. Halkla İlişkiler Ofisi (Right Mint Room) */}
       <g className="hot" onClick={() => setSel({ k: 'room', room: 'pr' })}>
-        <rect x="630" y="295" width="340" height="190" rx="16" fill="#c7f5d9" stroke="#4a2c2a" strokeWidth="3.5" />
-        <rect x="630" y="295" width="340" height="44" rx="14" fill="#92e6b5" stroke="#4a2c2a" strokeWidth="3" />
-        <IsoBox x={715} y={392} dx1={40} dy1={19} dx2={-32} dy2={16} h={20} top="#fff8ec" left="#e2cfb0" right="#cbbba3" strokeWidth={2} />
-        <ChibiExec x={795} y={388} shirt="#3a8dde" hair="#4a2c2a" scale={0.92} />
-        <ChibiExec x={895} y={388} shirt="#6ab04c" hair="#ffd166" scale={0.92} />
-        <text x="800" y="324" className="label" fontSize="16">{hasPr} PR aktif</text>
-        <text x="800" y="472" className="label" fontSize="20">Halkla İlişkiler</text>
+        <polygon points="610,275 760,195 925,295 770,475 610,375" fill="#fff0" />
+        <ChibiExec x={715} y={325} shirt="#3a8dde" hair="#4a2c2a" scale={0.78} />
+        <ChibiExec x={815} y={365} shirt="#6ab04c" hair="#ffd166" scale={0.78} />
+        <rect x="665" y="440" width="200" height="28" rx="14" fill="#fff8ec" stroke="#4a2c2a" strokeWidth="2.2" opacity=".94" filter="url(#fAO)" />
+        <text x="765" y="459" className="label" fontSize="14">Halkla İlişkiler · {hasPr} aktif</text>
         {isSel(sel, { k: 'room', room: 'pr' }) && (
-          <rect x="626" y="291" width="348" height="198" rx="18" className="sel" />
+          <polygon points="615,280 760,202 918,298 770,468 615,372" className="sel" />
         )}
       </g>
 
-      {/* Upper-Right KPI Wall Display */}
-      <rect x="580" y="72" width="375" height="190" rx="20" fill="#fff8ec" stroke="#4a2c2a" strokeWidth="3.5" />
-      <text x="768" y="108" className="label" fontSize="22">Marka Bilinirliği</text>
-      <rect x="615" y="126" width="305" height="24" rx="12" fill="#0002" stroke="#4a2c2a" strokeWidth="2" />
-      <rect x="615" y="126" width={Math.max(12, (305 * s.hq.brand) / 100)} height="24" rx="12" fill="#ff9f43" />
-      <text x="768" y="186" className="label" fontSize="19">Aylık talep: ~{Math.round(30 + s.hq.brand * 0.9)} müşteri</text>
-      <text x="768" y="224" className="label" fontSize="18">
-        {last ? `Geçen ay net: ₺${Math.round(last.net).toLocaleString('tr-TR')}` : 'Henüz ay sonu olmadı'}
-      </text>
+      {/* Upper-Right Glossy KPI Plaque */}
+      <g filter="url(#fAO)">
+        <rect x="655" y="68" width="310" height="145" rx="20" fill="#fff8ec" stroke="#4a2c2a" strokeWidth="3" opacity=".96" />
+        <text x="810" y="100" className="label" fontSize="19">Marka Bilinirliği</text>
+        <rect x="682" y="114" width="256" height="20" rx="10" fill="#0002" stroke="#4a2c2a" strokeWidth="1.6" />
+        <rect x="682" y="114" width={Math.max(12, (256 * s.hq.brand) / 100)} height="20" rx="10" fill="url(#gGold3d)" />
+        <text x="810" y="162" className="label" fontSize="16">Aylık talep: ~{Math.round(30 + s.hq.brand * 0.9)} müşteri</text>
+        <text x="810" y="192" className="label" fontSize="15">
+          {last ? `Geçen ay net: ₺${Math.round(last.net).toLocaleString('tr-TR')}` : 'Henüz ay sonu olmadı'}
+        </text>
+      </g>
     </svg>
   );
 }
