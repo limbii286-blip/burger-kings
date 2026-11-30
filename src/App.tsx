@@ -230,6 +230,11 @@ export default function App() {
     if (sel.k === 'silo') return `Yem-Matik · Yem: ${Math.round(f.fodder)} · Dolgu: ${f.useFiller ? 'açık' : 'kapalı'} · Vitamin: ${f.useVitamins ? 'açık' : 'kapalı'}`;
     if (sel.k === 'machine') return `Köfte-Matik · Üretilen köfte: ${f.pattiesTotal} · Ekstra karışım: ${f.useExtraMix ? 'açık' : 'kapalı'}`;
     if (sel.k === 'farmer') return f.sickCows ? `Çiftçi: ${f.sickCows} hasta inek var!` : 'Çiftçi: Tüm inekler sağlıklı';
+    if (sel.k === 'manager') {
+      const hired = r.staff.filter(x => x.hired);
+      const avg = hired.length ? Math.round(hired.reduce((a, x) => a + x.morale, 0) / hired.length) : 0;
+      return `Müdür: ${hired.length}/6 çalışan · Ort. moral: %${avg} · Satılan: ${r.soldThisMonth} · Kaçırılan: ${r.lostThisMonth}`;
+    }
     if (sel.k === 'staff') {
       const st = r.staff[sel.idx];
       const nm = st.role === 'cook' ? 'Aşçı' : 'Kasiyer';
