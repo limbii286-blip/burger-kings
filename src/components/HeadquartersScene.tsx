@@ -5,9 +5,9 @@ export function HeadquartersScene({ s, sel, setSel }: SceneProps) {
   const last = h[h.length - 1];
   const up = !last || last.net >= 0;
   const rooms = [
-    { room: 'board' as const, x: 30, y: 40, w: 520, h: 270, c: '#cdb4f6', title: 'Yönetim Odası' },
-    { room: 'marketing' as const, x: 30, y: 330, w: 460, h: 200, c: '#ffadad', title: 'Pazarlama Stüdyosu' },
-    { room: 'pr' as const, x: 510, y: 330, w: 460, h: 200, c: '#b9f6ca', title: 'Halkla İlişkiler' },
+    { room: 'board' as const, x: 30, y: 30, w: 540, h: 260, c: '#cdb4f6', title: 'Yönetim Odası' },
+    { room: 'marketing' as const, x: 280, y: 310, w: 330, h: 180, c: '#ffadad', title: 'Pazarlama Stüdyosu' },
+    { room: 'pr' as const, x: 630, y: 310, w: 340, h: 180, c: '#b9f6ca', title: 'Halkla İlişkiler' },
   ];
   const hasCampaign = Object.values(s.hq.campaigns).filter(Boolean).length;
   const hasPr = Object.values(s.hq.pr).filter(Boolean).length;
@@ -27,25 +27,25 @@ export function HeadquartersScene({ s, sel, setSel }: SceneProps) {
         transform={up ? '' : 'translate(0,0) scale(1,-1) translate(0,-260)'} />
       <text x="420" y="90" className="label" fontSize="18" style={{ fill: '#fff' }}>{up ? 'Kâr yükseliyor 📈' : 'Zarar var 📉'}</text>
       <ellipse cx="190" cy="200" rx="110" ry="40" fill="#8d5524" stroke="#4a2c2a" strokeWidth="4" pointerEvents="none" />
-      {['👩‍💼', '👨‍💼', '🧑‍💼', '👴'].map((e, i) => <text key={i} x={100 + i * 62} y={i % 2 ? 250 : 160} className="emoji" fontSize="40">{e}</text>)}
+      {['👩‍💼', '👨‍💼', '🧑‍💼', '👴'].map((e, i) => <text key={i} x={110 + i * 58} y={i % 2 ? 250 : 165} className="emoji" fontSize="40">{e}</text>)}
       <text x="60" y="110" className="emoji" fontSize="36">🪴</text>
       {/* pazarlama */}
-      <text x="110" y="420" className="emoji" fontSize="64">🎨</text>
-      <text x="230" y="400" className="emoji" fontSize="50">📺</text>
-      <text x="340" y="430" className="emoji" fontSize="56">🧑‍🎤</text>
-      <text x="420" y="390" className="label" fontSize="20">{hasCampaign} kampanya aktif</text>
+      <text x="340" y="390" className="emoji" fontSize="54">🎨</text>
+      <text x="440" y="380" className="emoji" fontSize="46">📺</text>
+      <text x="540" y="395" className="emoji" fontSize="50">🧑‍🎤</text>
+      <text x="445" y="345" className="label" fontSize="18">{hasCampaign} kampanya aktif</text>
       {/* PR */}
-      <text x="600" y="420" className="emoji" fontSize="60">🤝</text>
-      <text x="720" y="400" className="emoji" fontSize="50">📰</text>
-      <text x="840" y="430" className="emoji" fontSize="56">🧑‍⚖️</text>
-      <text x="860" y="390" className="label" fontSize="20">{hasPr} PR aktif</text>
+      <text x="690" y="390" className="emoji" fontSize="54">🤝</text>
+      <text x="800" y="380" className="emoji" fontSize="46">📰</text>
+      <text x="905" y="395" className="emoji" fontSize="50">🧑‍⚖️</text>
+      <text x="800" y="345" className="label" fontSize="18">{hasPr} PR aktif</text>
       {/* marka */}
-      <rect x="600" y="70" width="340" height="190" rx="22" fill="#fff8ec" stroke="#4a2c2a" strokeWidth="4" />
-      <text x="770" y="110" className="label" fontSize="24">Marka Bilinirliği</text>
-      <rect x="630" y="130" width="280" height="26" rx="13" fill="#0002" />
-      <rect x="630" y="130" width={280 * s.hq.brand / 100} height="26" rx="13" fill="#ff9f43" />
-      <text x="770" y="200" className="label" fontSize="22">Aylık talep: ~{Math.round(30 + s.hq.brand * 0.9)} müşteri</text>
-      <text x="770" y="235" className="label" fontSize="20">{last ? `Geçen ay net: ₺${Math.round(last.net).toLocaleString('tr-TR')}` : 'Henüz ay sonu olmadı'}</text>
+      <rect x="610" y="50" width="340" height="200" rx="22" fill="#fff8ec" stroke="#4a2c2a" strokeWidth="4" />
+      <text x="780" y="95" className="label" fontSize="24">Marka Bilinirliği</text>
+      <rect x="640" y="115" width="280" height="26" rx="13" fill="#0002" />
+      <rect x="640" y="115" width={280 * s.hq.brand / 100} height="26" rx="13" fill="#ff9f43" />
+      <text x="780" y="185" className="label" fontSize="22">Aylık talep: ~{Math.round(30 + s.hq.brand * 0.9)} müşteri</text>
+      <text x="780" y="225" className="label" fontSize="20">{last ? `Geçen ay net: ₺${Math.round(last.net).toLocaleString('tr-TR')}` : 'Henüz ay sonu olmadı'}</text>
     </svg>
   );
 }

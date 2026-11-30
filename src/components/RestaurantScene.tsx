@@ -1,7 +1,7 @@
 import { isSel, type SceneProps } from './shared';
 
-const cookPos = (i: number) => ({ x: 130, y: 140 + i * 125 });
-const deskPos = (i: number) => ({ x: 470, y: 140 + i * 125 });
+const cookPos = (i: number) => ({ x: 150, y: 120 + i * 120 });
+const deskPos = (i: number) => ({ x: 490, y: 120 + i * 120 });
 
 export function RestaurantScene({ s, sel, setSel }: SceneProps) {
   const r = s.restaurant;
@@ -31,7 +31,7 @@ export function RestaurantScene({ s, sel, setSel }: SceneProps) {
             {kind === 'cook' ? '🧑‍🍳' : '🧑‍💼'}
           </text>
         ) : (
-          <text x={x} y={y} className="emoji" fontSize="40" opacity=".7">➕</text>
+          <g><circle cx={kind === 'cook' ? x : x + 48} cy={y - 4} r="24" fill="#fff" stroke="#4a2c2a" strokeWidth="3" opacity=".9" /><text x={kind === 'cook' ? x : x + 48} y={y - 4} className="emoji" fontSize="26">➕</text></g>
         )}
         {st.hired && (
           <text x={x + (kind === 'cook' ? 50 : 100)} y={y - 40} className="emoji" fontSize="26">
@@ -51,18 +51,18 @@ export function RestaurantScene({ s, sel, setSel }: SceneProps) {
       </defs>
       <rect width="1000" height="570" fill="url(#check)" />
       <rect width="1000" height="70" fill="#ffadad" />
-      <text x="500" y="46" className="label" fontSize="34">🍔 Burger Krallığı Restoranı 🍟</text>
+      <text x="380" y="46" className="label" fontSize="34">🍔 Burger Krallığı Restoranı 🍟</text>
       {[0, 1, 2].map(i => station(i, cookPos(i).x, cookPos(i).y + 20, 'cook'))}
       {[0, 1, 2].map(i => station(3 + i, deskPos(i).x, deskPos(i).y + 20, 'cashier'))}
       {/* tezgâh stoğu */}
-      <rect x="250" y="120" width="70" height="330" rx="16" fill="#ffe08a" stroke="#4a2c2a" strokeWidth="3" />
-      <text x="285" y="190" className="emoji" fontSize="30">🥩</text>
-      <text x="285" y="225" className="label" fontSize="22">{r.patties}</text>
-      <text x="285" y="300" className="emoji" fontSize="30">🍔</text>
-      <text x="285" y="335" className="label" fontSize="22">{r.burgers}</text>
+      <rect x="270" y="90" width="70" height="320" rx="16" fill="#ffe08a" stroke="#4a2c2a" strokeWidth="3" />
+      <text x="305" y="150" className="emoji" fontSize="30">🥩</text>
+      <text x="305" y="185" className="label" fontSize="22">{r.patties}</text>
+      <text x="305" y="290" className="emoji" fontSize="30">🍔</text>
+      <text x="305" y="325" className="label" fontSize="22">{r.burgers}</text>
       {/* müşteriler */}
-      {[0, 1, 2].map(d => r.customers.filter(c => c.desk === d).map((c, qi) => {
-        const x = 590 + qi * 62, y = deskPos(d).y + 20;
+      {[0, 1, 2].map(d => r.customers.filter(c => c.desk === d).slice(0, 6).map((c, qi) => {
+        const x = 610 + qi * 58, y = deskPos(d).y + 20;
         const face = c.patience > 10 ? '🙂' : c.patience > 5 ? '😕' : '😡';
         const people = ['🧒', '👩', '👨', '👵', '🧔', '👧'];
         return (
@@ -75,7 +75,7 @@ export function RestaurantScene({ s, sel, setSel }: SceneProps) {
       {r.coins.map(c => (
         <text key={c.id} x={deskPos(c.desk).x + 40} y={deskPos(c.desk).y - 10} className="coin">+₺{c.amount}</text>
       ))}
-      <text x="810" y="520" className="label" fontSize="20">Bekleyen: {r.customers.length} · Kaçırılan: {r.lostThisMonth}</text>
+      <text x="760" y="520" className="label" fontSize="22">Bekleyen: {r.customers.length} · Kaçırılan: {r.lostThisMonth}</text>
       {r.burgers === 0 && r.customers.length > 0 && <text x="790" y="130" className="label" fontSize="26">Burger bitti! 😱</text>}
     </svg>
   );

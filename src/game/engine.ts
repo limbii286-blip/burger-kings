@@ -245,11 +245,11 @@ export function tick(s: GameState, dtReal: number, rng: Rng = Math.random) {
     const demand = monthlyDemand(s);
     r.arrivalTimer += B.monthSeconds / demand * (0.7 + rng() * 0.6);
     const desks = [0, 1, 2].filter(d => activeStaff(r.staff[3 + d]));
-    if (desks.length === 0 || r.customers.length > 12) {
+    const qlen = (d: number) => r.customers.filter(c => c.desk === d).length;
+    const d = desks.length ? desks.reduce((a, b) => (qlen(a) <= qlen(b) ? a : b)) : -1;
+    if (d < 0 || qlen(d) >= 6) {
       r.lostThisMonth++;
     } else {
-      const d = desks.reduce((a, b) =>
-        r.customers.filter(c => c.desk === a).length <= r.customers.filter(c => c.desk === b).length ? a : b);
       r.customers.push({ id: s.nextId++, desk: d, patience: 18, seed: rng() });
     }
   }

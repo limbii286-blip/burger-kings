@@ -20,7 +20,7 @@ const SECTIONS: { id: SectionId; icon: string; name: string }[] = [
   { id: 'hq', icon: '👑', name: 'Genel Merkez' },
 ];
 const SEASON = { winter: '❄️', spring: '🌼', summer: '☀️', autumn: '🍁' };
-const dockPos = [{ l: 2.5, b: 12.5 }, { l: 9.5, b: 14.5 }, { l: 16.5, b: 12.5 }, { l: 22.5, b: 7 }];
+const dockPos = [{ l: 1.3, b: 11.5 }, { l: 7.5, b: 11.5 }, { l: 13.7, b: 11.5 }, { l: 19.9, b: 11.5 }];
 
 export default function App() {
   const [s, setS] = useState<GameState>(() => E.createInitialState());
@@ -237,7 +237,7 @@ export default function App() {
       {modal === 'budget' && <Budget s={s} onClose={() => setModal(null)} />}
       {s.screen === 'gameover' && <GameOver s={s} onRestart={startNew} />}
       {playing && s.monthIndex === 0 && s.monthProgress === 0 && s.speed === 0 && modal === null && (
-        <div className="toasts" style={{ top: '14%' }}><div className="toast">Başlamak için ▶ tuşuna bas!</div></div>
+        <div className="toasts" style={{ top: '45%' }}><div className="toast">Başlamak için ▶ tuşuna bas!</div></div>
       )}
     </div>
   );
