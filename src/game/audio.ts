@@ -27,6 +27,8 @@ function ac(): AudioContext | null {
   } catch { return null; }
 }
 
+export const unlockAudio = () => { ac(); };
+
 function beep(freq: number, dur: number, type: OscillatorType = 'sine', vol = 0.06, delay = 0, slideTo?: number) {
   if (!enabled) return;
   const c = ac();

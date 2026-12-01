@@ -37,16 +37,7 @@ export function TitleScreen(p: {
       <img
         src={titleHero}
         alt="Burger Krallığı"
-        style={{
-          width: 260,
-          height: 170,
-          objectFit: 'cover',
-          borderRadius: 16,
-          border: '4px solid #ffd166',
-          boxShadow: '0 6px 16px #0003',
-          display: 'block',
-          margin: '0 auto .5em',
-        }}
+        className="title-hero"
       />
       <h2>Burger Krallığı</h2>
       <p>Çiftlikten restorana, sevimli burger imparatorluğunu sen kur!</p>

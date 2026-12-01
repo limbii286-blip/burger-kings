@@ -82,6 +82,8 @@ export default function App() {
   const [displayCash, setDisplayCash] = useState(B.startCash);
   const [cashFlash, setCashFlash] = useState<'' | 'up' | 'down'>('');
   const [achToast, setAchToast] = useState<{ id: string; title: string; desc: string } | null>(null);
+  const [portraitPan, setPortraitPan] = useState(false);
+  const stageWrapRef = useRef<HTMLDivElement | null>(null);
 
   const commit = useCallback((n: GameState) => {
     ref.current = n;
@@ -153,6 +155,12 @@ export default function App() {
   useEffect(() => {
     A.setMusicSection(s.section, sound && s.screen === 'playing' && s.speed > 0);
   }, [s.section, s.screen, s.speed, sound]);
+
+  useEffect(() => {
+    if (!portraitPan || !stageWrapRef.current) return;
+    const el = stageWrapRef.current;
+    el.scrollTo({ left: Math.max(0, (el.scrollWidth - el.clientWidth) / 2), behavior: 'smooth' });
+  }, [portraitPan]);
 
   useEffect(() => {
     if (!achToast) return;
@@ -368,7 +376,28 @@ export default function App() {
   const playing = s.screen === 'playing';
 
   return (
-    <div className="stage">
+    <div ref={stageWrapRef} className={`viewport-wrap ${portraitPan ? 'portrait-pan' : ''}`}>
+      {!portraitPan && (
+        <div className="rotate-overlay">
+          <svg className="rotate-phone-icon" width="76" height="76" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect x="18" y="8" width="28" height="48" rx="5" fill="#4a2c2a" stroke="#ffd166" strokeWidth="3" />
+            <rect x="22" y="14" width="20" height="34" rx="2" fill="#e63946" />
+            <circle cx="32" cy="52" r="2.2" fill="#ffd166" />
+          </svg>
+          <h2>Telefonu Yan Çevir</h2>
+          <p>Burger Krallığı yatay ekranda en iyi şekilde oynanır. Telefonunu yan çevir veya dikeyde ekranı yana kaydırarak oyna.</p>
+          <button
+            className="btn small"
+            onClick={() => {
+              A.unlockAudio();
+              setPortraitPan(true);
+            }}
+          >
+            Dikeyde Yana Kaydırarak Oyna
+          </button>
+        </div>
+      )}
+      <div className="stage">
       <GameCanvas
         stateRef={ref}
         sel={sel}
@@ -484,8 +513,9 @@ export default function App() {
       {modal === 'budget' && <Budget s={s} onClose={() => setModal(null)} />}
       {s.screen === 'gameover' && <GameOver s={s} onRestart={startNew} />}
       {playing && s.monthIndex === 0 && s.monthProgress === 0 && s.speed === 0 && modal === null && (
-        <div className="toasts" style={{ top: '45%' }}><div className="toast">Başlamak için 1x tuşuna (veya Space) bas!</div></div>
+        <div className="toasts" style={{ top: '45%' }}><div className="toast">Başlamak için 1x tuşuna bas!</div></div>
       )}
+    </div>
     </div>
   );
 }

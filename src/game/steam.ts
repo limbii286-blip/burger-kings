@@ -28,7 +28,13 @@ export function toggleFullscreen(): void {
     return;
   }
   if (!document.fullscreenElement) {
-    void document.documentElement.requestFullscreen?.().catch(() => {});
+    void document.documentElement.requestFullscreen?.()
+      .then(() => {
+        try {
+          void (screen.orientation as unknown as { lock?: (o: string) => Promise<void> })?.lock?.('landscape')?.catch(() => {});
+        } catch { /* ignore unsupported orientation lock */ }
+      })
+      .catch(() => {});
   } else {
     void document.exitFullscreen?.().catch(() => {});
   }

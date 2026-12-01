@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { unlockAudio } from '../game/audio';
 import type { GameState } from '../game/types';
 import { ParticleSystem } from '../renderer/particles';
 import { drawScene, hitTestScene, type HitResult } from '../renderer/scenes';
@@ -17,6 +18,7 @@ export function GameCanvas({ stateRef, sel, onSelect, burstRef }: GameCanvasProp
   const hoverRef = useRef<Sel>(null);
   const particlesRef = useRef(new ParticleSystem());
   const timeRef = useRef(0);
+  const downPosRef = useRef<{ x: number; y: number } | null>(null);
   const [pointer, setPointer] = useState(false);
 
   selRef.current = sel;
@@ -65,7 +67,7 @@ export function GameCanvas({ stateRef, sel, onSelect, burstRef }: GameCanvasProp
     };
   }, [stateRef]);
 
-  const toLogical = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const toLogical = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     return {
       x: ((e.clientX - rect.left) / rect.width) * 1000,
@@ -73,17 +75,32 @@ export function GameCanvas({ stateRef, sel, onSelect, burstRef }: GameCanvasProp
     };
   };
 
-  const handleMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    unlockAudio();
+    downPosRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerType === 'touch') return;
     const { x, y } = toLogical(e);
     const hit = hitTestScene(stateRef.current, x, y, timeRef.current);
     hoverRef.current = hit ? hit.sel : null;
     setPointer(Boolean(hit));
   };
 
-  const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const down = downPosRef.current;
+    downPosRef.current = null;
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 14) return;
     const { x, y } = toLogical(e);
     const hit = hitTestScene(stateRef.current, x, y, timeRef.current);
     onSelect(hit);
+  };
+
+  const clearPointer = () => {
+    downPosRef.current = null;
+    hoverRef.current = null;
+    setPointer(false);
   };
 
   return (
@@ -91,12 +108,11 @@ export function GameCanvas({ stateRef, sel, onSelect, burstRef }: GameCanvasProp
       ref={canvasRef}
       className="scene"
       style={{ cursor: pointer ? 'pointer' : 'default' }}
-      onMouseMove={handleMove}
-      onMouseLeave={() => {
-        hoverRef.current = null;
-        setPointer(false);
-      }}
-      onClick={handleClick}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerLeave={clearPointer}
+      onPointerCancel={clearPointer}
     />
   );
 }

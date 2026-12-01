@@ -23,8 +23,8 @@ export function RadialMenu({ anchor, actions, onHover }: RadialMenuProps) {
   // Convert logical 1000x570 scene coordinates into stage percentages (scene occupies top 89% height)
   const rawLeft = (anchor.x / 1000) * 100;
   const rawTop = (anchor.y / 570) * 89;
-  const cx = Math.max(15, Math.min(85, rawLeft));
-  const cy = Math.max(18, Math.min(72, rawTop));
+  const cx = Math.max(14, Math.min(86, rawLeft));
+  const cy = Math.max(16, Math.min(72, rawTop));
 
   const n = actions.length;
   const radiusX = n <= 2 ? 6.5 : 8.2;
@@ -57,6 +57,7 @@ export function RadialMenu({ anchor, actions, onHover }: RadialMenuProps) {
           >
             <span className="i">{a.icon}</span>
             {a.cost && <span className="c">{a.cost}</span>}
+            <span className="radial-lbl">{a.label}</span>
           </button>
         );
       })}

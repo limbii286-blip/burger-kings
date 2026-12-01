@@ -3,17 +3,25 @@
   --red-dark: #b3232f; --orange: #ff9f43; --sky: #bfe9ff;
 }
 * { box-sizing: border-box; }
-html, body, #root { height: 100%; margin: 0; }
+html, body, #root { width: 100%; height: 100%; height: 100dvh; margin: 0; overscroll-behavior: none; }
 body {
   background: #2b1b1a; color: var(--cocoa);
   font-family: 'Nunito', 'Trebuchet MS', system-ui, sans-serif; font-weight: 700;
   display: flex; align-items: center; justify-content: center; overflow: hidden; user-select: none;
+  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-button { font: inherit; cursor: pointer; color: inherit; }
+button { font: inherit; cursor: pointer; color: inherit; touch-action: manipulation; }
+.viewport-wrap { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .stage {
-  position: relative; width: min(100vw, calc(100vh * 1000 / 640)); aspect-ratio: 1000 / 640;
+  position: relative;
+  width: min(100vw, calc(100vh * 1000 / 640));
+  width: min(100dvw, calc(100dvh * 1000 / 640));
+  aspect-ratio: 1000 / 640;
   background: var(--sky); overflow: hidden; border-radius: 14px; box-shadow: 0 10px 40px #0008;
   font-size: calc(min(100vw, 100vh * 1000 / 640) / 1000 * 15);
+  font-size: calc(min(100dvw, 100dvh * 1000 / 640) / 1000 * 15);
+  touch-action: manipulation;
 }
 .scene { position: absolute; inset: 0 0 11% 0; width: 100%; height: 89%; }
 .scene .hot { cursor: pointer; transition: filter .15s; }
@@ -54,6 +62,7 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .cash.down { background: #a81018; }
 .radial-btn { z-index: 5; transform: translate(-50%, -50%); animation: radialPop .18s cubic-bezier(.2, 1.4, .4, 1); }
 .radial-btn:hover { transform: translate(-50%, -50%); filter: brightness(1.12); box-shadow: 0 0 14px rgba(255, 226, 130, 0.6); }
+.radial-lbl { display: none; }
 @keyframes radialPop { from { transform: translate(-50%, -50%) scale(.35); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 .steam-ach {
   position: absolute; right: 1.5%; bottom: 13%; z-index: 9;
@@ -144,3 +153,57 @@ table { width: 100%; border-collapse: collapse; font-size: .9em; } td, th { padd
 .coin { animation: coin 1.2s ease-out forwards; font-family: 'Fredoka'; font-weight: 700; font-size: 22px; fill: #d99100; stroke: #fff; stroke-width: 4px; paint-order: stroke; text-anchor: middle; }
 @keyframes coin { to { transform: translateY(-50px); opacity: 0; } }
 .strike { animation: wobble .5s infinite; }
+
+.title-hero {
+  width: 16em; max-width: 100%; height: 10em; object-fit: cover;
+  border-radius: 14px; border: 3px solid #ffd166; box-shadow: 0 6px 16px #0003;
+  display: block; margin: 0 auto .45em;
+}
+
+.rotate-overlay { display: none; }
+@keyframes rotateHint {
+  0%, 20% { transform: rotate(0deg); }
+  55%, 80% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@media (pointer: coarse) {
+  .radial-lbl {
+    display: block; position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%);
+    background: rgba(74, 44, 42, 0.92); color: #fff8ec; font-size: .62em;
+    padding: 1px 6px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+    border: 1px solid rgba(255, 209, 102, 0.5);
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .stage { border-radius: 0; box-shadow: none; }
+  .modal { padding: .9em 1.4em; max-height: 94%; border-width: 4px; }
+  .modal h2 { font-size: 1.55em; margin-bottom: .25em; }
+  .btn { padding: .48em .9em; margin: .32em 0; font-size: 1.08em; }
+  .title-hero { width: 13.5em; height: 7.8em; margin-bottom: .3em; }
+}
+
+@media (max-width: 900px) and (orientation: portrait) {
+  .rotate-overlay {
+    display: flex; position: fixed; inset: 0; z-index: 50;
+    background: radial-gradient(circle at 50% 35%, #4a2422, #231211);
+    color: #fff8ec; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px; gap: 14px;
+  }
+  .rotate-overlay h2 { font-family: 'Fredoka'; color: #ffd166; margin: 0; font-size: 1.7em; }
+  .rotate-overlay p { max-width: 320px; margin: 0; opacity: .9; line-height: 1.45; }
+  .rotate-phone-icon { animation: rotateHint 2.2s ease-in-out infinite; }
+
+  .viewport-wrap.portrait-pan {
+    justify-content: flex-start; overflow-x: auto; overflow-y: hidden;
+    -webkit-overflow-scrolling: touch; touch-action: pan-x;
+  }
+  .viewport-wrap.portrait-pan .stage {
+    flex: 0 0 auto; height: 100dvh; width: calc(100dvh * 1000 / 640);
+    max-width: none; border-radius: 0; box-shadow: none;
+    font-size: calc((100dvh * 1000 / 640) / 1000 * 15);
+    touch-action: pan-x;
+  }
+  .viewport-wrap.portrait-pan .scene { touch-action: pan-x; }
+}
