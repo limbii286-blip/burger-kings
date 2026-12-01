@@ -6,6 +6,7 @@ export type Sel =
   | { k: 'silo' }
   | { k: 'machine' }
   | { k: 'farmer' }
+  | { k: 'cow'; index: number; sick: boolean }
   | { k: 'manager' }
   | { k: 'staff'; idx: number }
   | { k: 'room'; room: 'board' | 'marketing' | 'pr' }

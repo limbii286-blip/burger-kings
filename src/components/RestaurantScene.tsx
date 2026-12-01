@@ -61,9 +61,7 @@ export function RestaurantScene({ s, sel, setSel }: SceneProps) {
           <g key={i} className="hot" onClick={() => setSel({ k: 'staff', idx: i })}>
             {/* Cook stands behind/above the steel counter — 100% head, hat & torso visible */}
             {st.hired ? (
-              <g className="idle">
-                <CookCharacter x={x + 132} y={y + 32} morale={st.morale} strike={st.onStrike} scale={0.96} />
-              </g>
+              <CookCharacter x={x + 132} y={y + 32} morale={st.morale} strike={st.onStrike} active={s.speed > 0 && r.patties > 0} scale={0.96} />
             ) : (
               <g>
                 <circle cx={x + 132} cy={y + 24} r="17" fill="#FFF8EC" stroke="#38221E" strokeWidth="2.2" />
@@ -133,9 +131,7 @@ export function RestaurantScene({ s, sel, setSel }: SceneProps) {
         return (
           <g key={i} className="hot" onClick={() => setSel({ k: 'staff', idx: 3 + i })}>
             {st.hired ? (
-              <g className="idle">
-                <CashierCharacter x={x + 26} y={y + 18} morale={st.morale} strike={st.onStrike} scale={0.96} />
-              </g>
+              <CashierCharacter x={x + 26} y={y + 18} morale={st.morale} strike={st.onStrike} active={s.speed > 0 && r.customers.some(c => c.desk === i)} scale={0.96} />
             ) : (
               <g>
                 <circle cx={x + 26} cy={y + 18} r="17" fill="#FFF8EC" stroke="#38221E" strokeWidth="2.2" />
@@ -194,12 +190,10 @@ export function RestaurantScene({ s, sel, setSel }: SceneProps) {
         </g>
       </g>
 
-      {/* Manager (Müdür) standing hands-on-hips at bottom-left end of counter */}
-      <g className="hot" onClick={() => setSel({ k: 'manager' })}>
+      {/* Manager (Müdür) patrolling gently at bottom-left end of counter */}
+      <g className={`hot ${s.speed > 0 ? 'manager-pace' : ''}`} onClick={() => setSel({ k: 'manager' })}>
         <circle cx="315" cy="415" r="36" fill="#fff0" />
-        <g className="idle">
-          <ManagerCharacter x={315} y={415} scale={1.12} />
-        </g>
+        <ManagerCharacter x={315} y={415} scale={1.12} />
         {isSel(sel, { k: 'manager' }) && <circle cx="315" cy="412" r="38" className="sel" />}
       </g>
 

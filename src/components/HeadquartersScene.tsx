@@ -72,9 +72,7 @@ export function HeadquartersScene({ s, sel, setSel }: SceneProps) {
           </g>
         </g>
 
-        <g className="idle">
-          <BoardExecutive x={352} y={48} hair="#6E7278" sitting={false} scale={0.95} />
-        </g>
+        <BoardExecutive x={352} y={48} hair="#6E7278" sitting={false} present scale={0.95} />
 
         {/* Back-row chairs & executives */}
         <BoardChair x={450} y={64} />

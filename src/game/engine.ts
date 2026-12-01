@@ -133,6 +133,24 @@ export function treatSick(s: GameState) {
   notify(s, `${n} inek tedavi edildi, hepsi iyileşti 💚`, 'good');
 }
 
+export function treatOneSickCow(s: GameState) {
+  if (s.feedlot.sickCows <= 0) return;
+  if (!spend(s, B.vetCost, 'farm')) return;
+  s.feedlot.sickCows -= 1;
+  notify(s, 'Hasta inek veterinerle iyileştirildi.', 'good');
+}
+
+export function cullCow(s: GameState, sick: boolean) {
+  if (sick && s.feedlot.sickCows > 0) {
+    s.feedlot.sickCows -= 1;
+    s.feedlot.cows = Math.max(0, s.feedlot.cows - 1);
+    notify(s, 'Hasta inek sürüden ayrıldı (imha edildi). Skandal önlendi.', 'good');
+  } else if (!sick && s.feedlot.cows > s.feedlot.sickCows) {
+    s.feedlot.cows -= 1;
+    notify(s, 'Bir inek sürüden ayrıldı.', 'info');
+  }
+}
+
 export function hire(s: GameState, idx: number) {
   const st = s.restaurant.staff[idx];
   if (!st || st.hired) return;

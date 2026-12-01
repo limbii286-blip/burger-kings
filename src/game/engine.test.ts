@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { B } from './balance';
 import {
-  buyVillagePermit, createInitialState, discipline, fire, getAlerts, hire, monthEnd, reward,
-  tick, tileAction, toggleCampaign, togglePR, toggleFeed, treatSick,
+  buyVillagePermit, createInitialState, cullCow, discipline, fire, getAlerts, hire, monthEnd, reward,
+  tick, tileAction, toggleCampaign, togglePR, toggleFeed, treatOneSickCow, treatSick,
 } from './engine';
 
 const fresh = () => { const s = createInitialState(); s.screen = 'playing'; return s; };
@@ -92,6 +92,19 @@ describe('ahır', () => {
     s.cash = 50000;
     treatSick(s);
     expect(s.feedlot.sickCows).toBe(0);
+  });
+  test('tek tek inek imha ve tek inek tedavi', () => {
+    const s = fresh();
+    s.feedlot.cows = 5;
+    s.feedlot.sickCows = 2;
+    cullCow(s, true);
+    expect(s.feedlot.sickCows).toBe(1);
+    expect(s.feedlot.cows).toBe(4);
+    treatOneSickCow(s);
+    expect(s.feedlot.sickCows).toBe(0);
+    expect(s.feedlot.cows).toBe(4);
+    cullCow(s, false);
+    expect(s.feedlot.cows).toBe(3);
   });
   test('vitamin köfteyi hızlandırır', () => {
     const a = fresh(), b = fresh();

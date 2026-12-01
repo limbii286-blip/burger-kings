@@ -170,6 +170,50 @@ export default function App() {
     if (sel.k === 'farmer') return [
       { key: 'vet', icon: <VetIcon />, label: 'Veteriner çağır', desc: 'Tüm hasta inekleri iyileştirir.', cost: fmt(s.feedlot.sickCows * B.vetCost), run: m(g => E.treatSick(g)), disabled: s.feedlot.sickCows === 0 || s.cash < s.feedlot.sickCows * B.vetCost },
     ];
+    if (sel.k === 'cow') {
+      const out: Action[] = [];
+      if (sel.sick && s.feedlot.sickCows > 0) {
+        out.push({
+          key: 'cull',
+          icon: <FireXIcon />,
+          label: 'İmha Et / Ayır',
+          desc: 'Hasta ineği hemen sürüden çıkar (skandalı önler).',
+          cost: 'bedava',
+          run: () => {
+            A.playClick();
+            mutate(g => E.cullCow(g, true));
+            setSel(null);
+          },
+        });
+        out.push({
+          key: 'vet1',
+          icon: <VetIcon />,
+          label: 'Tedavi Et',
+          desc: 'Bu hasta ineği veterinerle iyileştir.',
+          cost: fmt(B.vetCost),
+          run: () => {
+            A.playClick();
+            mutate(g => E.treatOneSickCow(g));
+            setSel(null);
+          },
+          disabled: s.cash < B.vetCost,
+        });
+      } else if (s.feedlot.cows > s.feedlot.sickCows) {
+        out.push({
+          key: 'cull',
+          icon: <FireXIcon />,
+          label: 'İmha Et / Sürüden Çıkar',
+          desc: 'İneği sürüden çıkar (yem tasarrufu).',
+          cost: 'bedava',
+          run: () => {
+            A.playClick();
+            mutate(g => E.cullCow(g, false));
+            setSel(null);
+          },
+        });
+      }
+      return out;
+    }
     if (sel.k === 'staff') {
       const idx = sel.idx, st = s.restaurant.staff[idx];
       if (!st.hired) return [{ key: 'hire', icon: <HireIcon />, label: st.role === 'cook' ? 'Aşçı al' : 'Kasiyer al', desc: 'Yeni ekip arkadaşı işe al.', cost: `aylık ${fmt(B.wage)}`, run: m(g => E.hire(g, idx)) }];
@@ -230,6 +274,7 @@ export default function App() {
     if (sel.k === 'silo') return `Yem-Matik · Yem: ${Math.round(f.fodder)} · Dolgu: ${f.useFiller ? 'açık' : 'kapalı'} · Vitamin: ${f.useVitamins ? 'açık' : 'kapalı'}`;
     if (sel.k === 'machine') return `Köfte-Matik · Üretilen köfte: ${f.pattiesTotal} · Ekstra karışım: ${f.useExtraMix ? 'açık' : 'kapalı'}`;
     if (sel.k === 'farmer') return f.sickCows ? `Çiftçi: ${f.sickCows} hasta inek var!` : 'Çiftçi: Tüm inekler sağlıklı';
+    if (sel.k === 'cow') return sel.sick ? 'Hasta İnek · Hemen imha edebilir veya tedavi edebilirsin' : 'Sağlıklı Besi İneği · Yemle semirip köfte üretir';
     if (sel.k === 'manager') {
       const hired = r.staff.filter(x => x.hired);
       const avg = hired.length ? Math.round(hired.reduce((a, x) => a + x.morale, 0) / hired.length) : 0;
