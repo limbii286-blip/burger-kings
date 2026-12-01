@@ -1,6 +1,8 @@
 const SKIN = '#F7CFA8';
-const SKIN_SHADE = '#E3AE82';
-const SKIN_LINE = '#9E6342';
+const SKIN_HI = '#FFEAD4';
+const SKIN_SHADE = '#DFA078';
+const SKIN_LINE = '#8E5638';
+const INK = '#2C1A15';
 
 export interface PersonDrawOpts {
   x: number;
@@ -30,32 +32,59 @@ export function drawBurgerMini(ctx: CanvasRenderingContext2D, x: number, y: numb
   ctx.translate(x, y);
   ctx.scale(s, s);
   // bottom bun
-  ctx.fillStyle = '#E89B4C';
+  ctx.fillStyle = '#D98A3C';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 0.8;
   ctx.beginPath();
   ctx.roundRect(-11, 3, 22, 5, 2.5);
   ctx.fill();
+  ctx.stroke();
   // patty
-  ctx.fillStyle = '#6B3A20';
+  const pg = ctx.createLinearGradient(0, -1, 0, 4);
+  pg.addColorStop(0, '#7D4427');
+  pg.addColorStop(1, '#4E2613');
+  ctx.fillStyle = pg;
   ctx.beginPath();
   ctx.roundRect(-12, -1, 24, 5, 2);
   ctx.fill();
-  // cheese
+  // cheese wedge
   ctx.fillStyle = '#FFD166';
   ctx.beginPath();
   ctx.moveTo(-11, -1);
   ctx.lineTo(11, -1);
-  ctx.lineTo(6, 3);
-  ctx.lineTo(-6, 3);
+  ctx.lineTo(5.5, 3.5);
+  ctx.lineTo(-5.5, 3.5);
   ctx.closePath();
   ctx.fill();
-  // lettuce
+  // wavy crisp lettuce
   ctx.fillStyle = '#6AB04C';
-  ctx.fillRect(-12, -3, 24, 2.5);
-  // top bun
-  ctx.fillStyle = '#F2A65A';
+  ctx.beginPath();
+  ctx.moveTo(-12.5, -2.5);
+  for (let lx = -10; lx <= 12; lx += 4) {
+    ctx.quadraticCurveTo(lx - 2, -4.5, lx, -2.2);
+  }
+  ctx.lineTo(12.5, -0.5);
+  ctx.lineTo(-12.5, -0.5);
+  ctx.closePath();
+  ctx.fill();
+  // top bun with radial sheen
+  const bg = ctx.createRadialGradient(-3, -9, 1, 0, -4, 12);
+  bg.addColorStop(0, '#FFC87E');
+  bg.addColorStop(0.55, '#F2A65A');
+  bg.addColorStop(1, '#CE7D36');
+  ctx.fillStyle = bg;
   ctx.beginPath();
   ctx.arc(0, -3, 11, Math.PI, 0);
+  ctx.closePath();
   ctx.fill();
+  ctx.stroke();
+  // toasted sesame seeds
+  ctx.fillStyle = '#FFF5D6';
+  for (const [sx, sy] of [[-5, -7.5], [-1, -10], [4, -8], [7, -5.5]]) {
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, 1.1, 0.6, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -67,7 +96,10 @@ export function drawPattyMini(ctx: CanvasRenderingContext2D, x: number, y: numbe
   ctx.beginPath();
   ctx.ellipse(0, 2, 11, 5.5, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#7C4228';
+  const pg = ctx.createRadialGradient(-3, -1.5, 1, 0, 0, 11);
+  pg.addColorStop(0, '#965434');
+  pg.addColorStop(1, '#68341D');
+  ctx.fillStyle = pg;
   ctx.beginPath();
   ctx.ellipse(0, 0, 11, 5.5, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -117,11 +149,15 @@ export function drawPerson(ctx: CanvasRenderingContext2D, o: PersonDrawOpts) {
   ctx.translate(x, y);
   ctx.scale(scale, scale);
 
-  // Ground shadow
+  // Multi-layer soft ground contact shadow
   if (!sitting) {
-    ctx.fillStyle = 'rgba(31,18,14,0.18)';
+    ctx.fillStyle = 'rgba(31,18,14,0.12)';
     ctx.beginPath();
-    ctx.ellipse(0, 26, 13, 4.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 26, 15, 5.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(31,18,14,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(0, 26, 10.5, 3.6, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -134,7 +170,7 @@ export function drawPerson(ctx: CanvasRenderingContext2D, o: PersonDrawOpts) {
       ctx.translate(lx, 11);
       ctx.rotate(sw);
       ctx.fillStyle = pants;
-      ctx.strokeStyle = '#242E38';
+      ctx.strokeStyle = INK;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.roundRect(-2.5, 0, 5, 12, 2);
@@ -143,6 +179,10 @@ export function drawPerson(ctx: CanvasRenderingContext2D, o: PersonDrawOpts) {
       ctx.fillStyle = '#2A201D';
       ctx.beginPath();
       ctx.ellipse(0, 13, 4.2, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.beginPath();
+      ctx.ellipse(-1, 12.2, 1.8, 0.7, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -166,10 +206,13 @@ export function drawPerson(ctx: CanvasRenderingContext2D, o: PersonDrawOpts) {
   ctx.fill();
   ctx.stroke();
 
-  // Torso
-  ctx.fillStyle = shirt;
-  ctx.strokeStyle = shirtShade;
-  ctx.lineWidth = 1.4;
+  // Torso with vertical gradient + shoulder highlight
+  const tg = ctx.createLinearGradient(0, -6, 0, 13);
+  tg.addColorStop(0, shirt);
+  tg.addColorStop(1, shirtShade);
+  ctx.fillStyle = tg;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.3;
   ctx.beginPath();
   ctx.moveTo(-9, -4);
   ctx.quadraticCurveTo(0, -7, 9, -4);
@@ -179,9 +222,13 @@ export function drawPerson(ctx: CanvasRenderingContext2D, o: PersonDrawOpts) {
   ctx.fill();
   ctx.stroke();
 
-  // Right-side cel shade
+  // Top-left shoulder highlight & right-side cel shade
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(-4.5, -3.5, 4, 1.5, -0.2, 0, Math.PI * 2);
+  ctx.fill();
   ctx.fillStyle = shirtShade;
-  ctx.globalAlpha = 0.35;
+  ctx.globalAlpha = 0.3;
   ctx.beginPath();
   ctx.moveTo(3, -5);
   ctx.lineTo(9, -4);
@@ -279,22 +326,18 @@ export function drawPerson(ctx: CanvasRenderingContext2D, o: PersonDrawOpts) {
     ctx.stroke();
   }
 
-  // Head
-  ctx.fillStyle = SKIN;
-  ctx.strokeStyle = SKIN_LINE;
-  ctx.lineWidth = 1.4;
+  // Head with radial skin shading
+  const hg = ctx.createRadialGradient(-4, -20, 2, 0, -16.5, 14);
+  hg.addColorStop(0, SKIN_HI);
+  hg.addColorStop(0.55, SKIN);
+  hg.addColorStop(1, SKIN_SHADE);
+  ctx.fillStyle = hg;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.3;
   ctx.beginPath();
   ctx.ellipse(0, -16.5, 12.5, 10.8, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-
-  // Cheek shadow
-  ctx.fillStyle = SKIN_SHADE;
-  ctx.globalAlpha = 0.45;
-  ctx.beginPath();
-  ctx.arc(4, -16, 8, -0.7, 1.3);
-  ctx.fill();
-  ctx.globalAlpha = 1;
 
   // Hair
   ctx.fillStyle = hair;
@@ -305,6 +348,11 @@ export function drawPerson(ctx: CanvasRenderingContext2D, o: PersonDrawOpts) {
     ctx.arc(0, -17, 12.6, Math.PI, 0);
     ctx.quadraticCurveTo(0, -21, -12.6, -17);
     ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(-2, -18, 9, Math.PI * 1.15, Math.PI * 1.65);
     ctx.stroke();
   } else if (hairStyle === 'bob') {
     ctx.beginPath();
@@ -537,25 +585,32 @@ export function drawCow(
   ctx.fill();
   ctx.restore();
 
-  // Body
+  // Body with 3D cylindrical gradient
   const rx = 17.5 + fat * 5.0;
   const ry = 11 + fat * 5.2 + breathe * 0.4;
-  ctx.fillStyle = coat;
-  ctx.strokeStyle = line;
+  const cg = ctx.createLinearGradient(0, -14, 0, 14);
+  cg.addColorStop(0, topHi);
+  cg.addColorStop(0.55, coat);
+  cg.addColorStop(1, shade);
+  ctx.fillStyle = cg;
+  ctx.strokeStyle = '#3E2A0E';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.ellipse(2, -1 + fat * 1.2, rx, ry, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Highlight & cream spot
-  ctx.fillStyle = topHi;
+  // Highlight & cream spots
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
   ctx.beginPath();
-  ctx.ellipse(2, -8 - fat * 1.5, 11 + fat * 3, 3.6 + fat * 1.1, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, -8.5 - fat * 1.5, 10 + fat * 2.5, 3 + fat * 0.8, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = 'rgba(255,244,220,0.72)';
+  ctx.fillStyle = 'rgba(255,244,220,0.82)';
   ctx.beginPath();
-  ctx.ellipse(5, -3.5, 5.2 + fat * 1.5, 3.2 + fat * 0.9, 0, 0, Math.PI * 2);
+  ctx.ellipse(5, -3.5, 5.2 + fat * 1.5, 3.2 + fat * 0.9, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(-7, 2.5, 3.6 + fat, 2.3 + fat * 0.5, -0.3, 0, Math.PI * 2);
   ctx.fill();
 
   // Front legs
@@ -578,9 +633,9 @@ export function drawCow(
   ctx.translate(-15, -5);
   ctx.rotate(headRot);
 
-  // Ears
+  // Ears with inner pink
   ctx.fillStyle = shade;
-  ctx.strokeStyle = line;
+  ctx.strokeStyle = '#3E2A0E';
   ctx.lineWidth = 1.1;
   ctx.beginPath();
   ctx.ellipse(-7, -5, 6, 2.5, sick ? 0.45 : -0.35, 0, Math.PI * 2);
@@ -590,37 +645,53 @@ export function drawCow(
   ctx.ellipse(9, -5, 6, 2.5, sick ? -0.45 : 0.35, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+  ctx.fillStyle = 'rgba(244, 168, 174, 0.72)';
+  ctx.beginPath();
+  ctx.ellipse(-7, -4.6, 3.3, 1.1, sick ? 0.45 : -0.35, 0, Math.PI * 2);
+  ctx.ellipse(9, -4.6, 3.3, 1.1, sick ? -0.45 : 0.35, 0, Math.PI * 2);
+  ctx.fill();
 
   // Horns
   ctx.fillStyle = '#FFFDF5';
+  ctx.strokeStyle = '#C7B898';
+  ctx.lineWidth = 0.9;
   ctx.beginPath();
   ctx.moveTo(-4, -8);
   ctx.quadraticCurveTo(-9, -16, -2, -15);
   ctx.closePath();
   ctx.fill();
+  ctx.stroke();
   ctx.beginPath();
   ctx.moveTo(8, -8);
   ctx.quadraticCurveTo(13, -16, 6, -15);
   ctx.closePath();
   ctx.fill();
+  ctx.stroke();
 
   // Skull
   ctx.fillStyle = coat;
-  ctx.strokeStyle = line;
+  ctx.strokeStyle = '#3E2A0E';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.roundRect(-8, -12, 19, 17, 7);
   ctx.fill();
   ctx.stroke();
 
-  // Snout
-  ctx.fillStyle = snout;
+  // Gradient Snout with gloss
+  const sg = ctx.createLinearGradient(0, 0, 0, 11);
+  sg.addColorStop(0, '#FFE4E6');
+  sg.addColorStop(1, snout);
+  ctx.fillStyle = sg;
   ctx.strokeStyle = '#C79494';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.ellipse(1.5, 5.5, 9, 5.5, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.beginPath();
+  ctx.ellipse(-1, 3, 4, 1.3, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.fillStyle = '#9E6A6A';
   ctx.beginPath();
   ctx.arc(-2, 5.5, 1.2, 0, Math.PI * 2);
@@ -722,9 +793,12 @@ export function drawTractor(ctx: CanvasRenderingContext2D, x: number, y: number,
   ctx.fillStyle = '#4A4A4A';
   ctx.fillRect(9, -20, 3.5, 11);
 
-  // Cab & hood
-  ctx.fillStyle = '#D92B2B';
-  ctx.strokeStyle = '#8C1818';
+  // Cab & hood with metallic red gradient + glass gloss
+  const cabG = ctx.createLinearGradient(0, -19, 0, 4);
+  cabG.addColorStop(0, '#FF5454');
+  cabG.addColorStop(1, '#BD1F1F');
+  ctx.fillStyle = cabG;
+  ctx.strokeStyle = '#731212';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.roundRect(-11, -19, 14, 14, 2.5);
@@ -732,14 +806,30 @@ export function drawTractor(ctx: CanvasRenderingContext2D, x: number, y: number,
   ctx.stroke();
   ctx.fillStyle = '#BFE9FF';
   ctx.fillRect(-8, -16, 8.5, 7);
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(-7, -10);
+  ctx.lineTo(-2, -15);
+  ctx.stroke();
 
-  ctx.fillStyle = '#E63939';
+  ctx.fillStyle = cabG;
+  ctx.strokeStyle = '#731212';
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.roundRect(-12, -7, 28, 10, 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#D8E0E8';
+  ctx.fillStyle = '#E4ECF2';
   ctx.fillRect(13, -4, 3, 6);
+  ctx.strokeStyle = '#7D8B99';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(13.5, -2);
+  ctx.lineTo(15.5, -2);
+  ctx.moveTo(13.5, 0);
+  ctx.lineTo(15.5, 0);
+  ctx.stroke();
 
   // Rotating wheels
   for (const [wx, wy, wr] of [[-8, 6, 9], [12, 8.5, 5]] as [number, number, number][]) {

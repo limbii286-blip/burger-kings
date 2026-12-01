@@ -10,7 +10,7 @@ export interface HitResult {
   anchorY: number;
 }
 
-function poly(ctx: CanvasRenderingContext2D, pts: [number, number][], fill?: string | CanvasPattern, stroke?: string, lw = 2) {
+function poly(ctx: CanvasRenderingContext2D, pts: [number, number][], fill?: string | CanvasPattern | CanvasGradient, stroke?: string, lw = 2) {
   ctx.beginPath();
   ctx.moveTo(pts[0][0], pts[0][1]);
   for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
@@ -24,6 +24,96 @@ function poly(ctx: CanvasRenderingContext2D, pts: [number, number][], fill?: str
     ctx.lineWidth = lw;
     ctx.stroke();
   }
+}
+
+function polyGrad(
+  ctx: CanvasRenderingContext2D,
+  pts: [number, number][],
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  c0: string,
+  c1: string,
+  stroke?: string,
+  lw = 1.5
+) {
+  const g = ctx.createLinearGradient(x0, y0, x1, y1);
+  g.addColorStop(0, c0);
+  g.addColorStop(1, c1);
+  poly(ctx, pts, g, stroke, lw);
+}
+
+function drawAOStrip(
+  ctx: CanvasRenderingContext2D,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  dx: number,
+  dy: number,
+  alpha = 0.18
+) {
+  const g = ctx.createLinearGradient(x0, y0, x0 + dx, y0 + dy);
+  g.addColorStop(0, `rgba(28, 18, 12, ${alpha})`);
+  g.addColorStop(1, 'rgba(28, 18, 12, 0)');
+  poly(ctx, [[x0, y0], [x1, y1], [x1 + dx, y1 + dy], [x0 + dx, y0 + dy]], g);
+}
+
+function drawPottedPlant(ctx: CanvasRenderingContext2D, x: number, y: number, s = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(28,18,12,0.2)';
+  ctx.beginPath();
+  ctx.ellipse(0, 12, 12, 4.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  polyGrad(ctx, [[-8, -2], [8, -2], [6, 11], [-6, 11]], -8, 0, 8, 10, '#D46A3E', '#9E431E', '#6B2A10', 1.2);
+  ctx.fillStyle = '#E68356';
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 8.5, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  for (const [lx, ly, r, c] of [
+    [-7, -10, 6.5, '#3E7A2A'],
+    [7, -10, 6.5, '#4A8C33'],
+    [0, -15, 7.5, '#5CA83E'],
+    [-2, -17, 4.5, '#76C254'],
+  ] as [number, number, number, string][]) {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.arc(lx, ly, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawDinerTable(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(30, 18, 12, 0.16)';
+  ctx.beginPath();
+  ctx.ellipse(0, 14, 24, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Chairs
+  for (const [cx, cy] of [[-20, 4], [20, -6]] as [number, number][]) {
+    ctx.fillStyle = '#D93829';
+    ctx.strokeStyle = '#8C1D14';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 7, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  // Pedestal + beveled tabletop
+  ctx.fillStyle = '#8C96A0';
+  ctx.fillRect(-2.5, -2, 5, 14);
+  polyGrad(ctx, [[0, -14], [24, -2], [0, 10], [-24, -2]], -20, -14, 20, 10, '#FFFDF8', '#E2DDD2', '#C2B8A8', 1.4);
+  // Cute ketchup/napkin holder
+  ctx.fillStyle = '#D92626';
+  ctx.fillRect(-3, -6, 3.5, 5.5);
+  ctx.fillStyle = '#F2C94C';
+  ctx.fillRect(1.5, -5.5, 3, 5);
+  ctx.restore();
 }
 
 function inPoly(x: number, y: number, pts: [number, number][]): boolean {
@@ -94,19 +184,31 @@ function drawRainforest(ctx: CanvasRenderingContext2D, x: number, y: number, s =
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s, s);
+  // Grounded drop shadow
+  ctx.fillStyle = 'rgba(22, 42, 10, 0.2)';
+  ctx.beginPath();
+  ctx.ellipse(2, 16, 28, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.fillStyle = '#6E5233';
   ctx.fillRect(-25, -8, 5, 24);
   ctx.fillRect(17, -6, 5, 22);
   ctx.fillStyle = '#5C4226';
   ctx.fillRect(-5, -12, 6, 28);
-  for (const [cx, cy, r, c] of [
-    [-22, -16, 18, '#4E732D'],
-    [18, -14, 17, '#486B2B'],
-    [0, -24, 21, '#5F8737'],
-    [-14, -26, 14, '#6B943F'],
-    [12, -26, 13, '#78A144'],
-  ] as [number, number, number, string][]) {
-    ctx.fillStyle = c;
+  ctx.fillStyle = '#876744';
+  ctx.fillRect(-5, -12, 2, 28);
+
+  for (const [cx, cy, r, c0, c1] of [
+    [-22, -16, 18, '#66943B', '#3E5E22'],
+    [18, -14, 17, '#5D8735', '#3A5820'],
+    [0, -24, 21, '#79AD45', '#4B752A'],
+    [-14, -26, 14, '#88BC52', '#5A8734'],
+    [12, -26, 13, '#94C95C', '#639139'],
+  ] as [number, number, number, string, string][]) {
+    const cg = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, 2, cx, cy, r);
+    cg.addColorStop(0, c0);
+    cg.addColorStop(1, c1);
+    ctx.fillStyle = cg;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
@@ -117,29 +219,38 @@ function drawRainforest(ctx: CanvasRenderingContext2D, x: number, y: number, s =
 function drawHut(ctx: CanvasRenderingContext2D, x: number, y: number) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.fillStyle = 'rgba(110,101,68,0.55)';
+  ctx.fillStyle = 'rgba(40, 34, 18, 0.24)';
   ctx.beginPath();
-  ctx.ellipse(0, 14, 22, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(2, 14, 23, 8.5, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#6B4C2A';
   ctx.fillRect(-12, 2, 3, 12);
   ctx.fillRect(9, 2, 3, 12);
   poly(ctx, [[-16, 0], [0, -6], [16, 0], [0, 6]], '#8B6339');
   poly(ctx, [[-11, -9], [0, -13], [11, -9], [11, 1], [0, 5], [-11, 1]], '#7D5E3C');
-  ctx.fillStyle = '#C9BC82';
+  // Doorway shadow
+  ctx.fillStyle = '#382514';
+  ctx.fillRect(-3.5, -5, 6, 9);
+  const rg = ctx.createLinearGradient(-20, -28, 20, -6);
+  rg.addColorStop(0, '#DED297');
+  rg.addColorStop(1, '#A6985C');
+  ctx.fillStyle = rg;
   ctx.beginPath();
   ctx.moveTo(0, -28);
   ctx.quadraticCurveTo(-12, -18, -22, -8);
   ctx.quadraticCurveTo(0, -3, 22, -8);
   ctx.quadraticCurveTo(12, -18, 0, -28);
   ctx.fill();
-  ctx.fillStyle = '#B2A56B';
+  ctx.strokeStyle = 'rgba(110, 96, 48, 0.4)';
+  ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(0, -28);
-  ctx.quadraticCurveTo(12, -18, 22, -8);
-  ctx.lineTo(0, -5);
-  ctx.closePath();
-  ctx.fill();
+  ctx.moveTo(0, -26);
+  ctx.lineTo(-10, -8);
+  ctx.moveTo(0, -26);
+  ctx.lineTo(0, -6);
+  ctx.moveTo(0, -26);
+  ctx.lineTo(10, -8);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -220,9 +331,22 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
   ctx.closePath();
   ctx.fill();
 
+  // Sunlit shimmering wave glints
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  for (let w = 0; w < 5; w++) {
+    const wx = 820 + w * 95 + Math.sin(time * 2 + w) * 6;
+    const wy = 510 - w * 45;
+    ctx.beginPath();
+    ctx.moveTo(wx, wy);
+    ctx.lineTo(wx + 22, wy - 10);
+    ctx.stroke();
+  }
+
   // Yeşilköy colonial town
   const townPts: [number, number][] = [[-450, -150], [245, -150], [245, 65], [110, 165], [-450, 445]];
-  poly(ctx, townPts, '#BFC2C4');
+  polyGrad(ctx, townPts, -120, 0, 245, 165, '#CFD3D6', '#B3B7BA', '#8E9499', 2);
   // Colonial cottage
   ctx.save();
   ctx.translate(155, 20);
@@ -267,7 +391,7 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
     const pts = tilePts(x, y, 0.96);
 
     if (t.kind === 'soy') {
-      poly(ctx, pts, '#6D632B');
+      polyGrad(ctx, pts, x, y - 40, x, y + 40, '#786D30', '#5E5422', '#4B431B', 1.2);
       drawFurrows(ctx, x, y, pts);
       const harvesting = p >= 0.8;
       const h = harvesting ? (p - 0.8) / 0.2 : 0;
@@ -286,6 +410,10 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
           ctx.save();
           ctx.translate(x + dx, y + dy);
           ctx.scale(stageScale, stageScale);
+          ctx.fillStyle = 'rgba(0,0,0,0.16)';
+          ctx.beginPath();
+          ctx.ellipse(0, 1, 6, 2.5, 0, 0, Math.PI * 2);
+          ctx.fill();
           ctx.fillStyle = c1;
           ctx.beginPath();
           ctx.ellipse(-4, -2, 5.5, 2.6, -0.3, 0, Math.PI * 2);
@@ -304,7 +432,7 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
         if (s.speed > 0 && Math.random() < 0.25) ps.spawn('chaff', tx - 14, ty + 8, 1);
       }
     } else if (t.kind === 'pasture') {
-      poly(ctx, pts, '#7FB548');
+      polyGrad(ctx, pts, x, y - 40, x, y + 40, '#8BC452', '#70A63C', '#5C8C2E', 1.2);
       ctx.strokeStyle = '#8C673E';
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -312,11 +440,15 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
       ctx.lineTo(x, y - 33);
       ctx.lineTo(x + 66, y);
       ctx.stroke();
+      // Small water trough
+      poly(ctx, [[x - 36, y - 10], [x - 24, y - 16], [x - 16, y - 12], [x - 28, y - 6]], '#4DA8DA', '#5C4026', 1.2);
       const g = Math.max(0, Math.min(1, t.cowGrowth ?? 0.15));
       const cowScale = 0.52 + g * 0.28;
       (HERDS[t.density] || HERDS[2]).forEach(([ox, oy], i) => {
         drawCow(ctx, { x: x + ox, y: y + oy, scale: cowScale, fatness: 0.2 + g * 0.4, flip: i % 2 === 1, time, seed: i * 0.7 + t.id, active: s.speed > 0 });
       });
+    } else if (t.kind === 'empty') {
+      poly(ctx, pts, undefined, 'rgba(65, 110, 28, 0.22)', 1);
     } else if (t.kind === 'forest') {
       poly(ctx, pts, 'rgba(115, 163, 65, 0.45)');
       drawRainforest(ctx, x - 18, y + 2, 0.9);
@@ -394,8 +526,16 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
 
   ctx.fillStyle = tex.barn;
   ctx.fillRect(-450, -150, 1900, 870);
-  poly(ctx, [[-450, -150], [440, -150], [440, 130], [-450, 514]], '#EFEFEF');
-  poly(ctx, [[440, -150], [1450, -150], [1450, 364], [440, 130]], '#E3E3E3');
+  polyGrad(ctx, [[-450, -150], [440, -150], [440, 130], [-450, 514]], -100, -100, 440, 130, '#F7F7F7', '#DFDFDF');
+  polyGrad(ctx, [[440, -150], [1450, -150], [1450, 364], [440, 130]], 440, -150, 1200, 300, '#EAEAEA', '#D2D2D2');
+  drawAOStrip(ctx, -450, 514, 440, 130, 0, 16, 0.14);
+  drawAOStrip(ctx, 440, 130, 1450, 364, 0, 16, 0.16);
+  // Skylight windows + sunlight shafts
+  for (const wx of [540, 740, 920]) {
+    const wy = 40 + (wx - 440) * 0.23;
+    poly(ctx, [[wx, wy], [wx + 70, wy + 16], [wx + 70, wy + 46], [wx, wy + 30]], '#D8F1FF', '#B8C2CC', 2);
+    poly(ctx, [[wx, wy + 30], [wx + 70, wy + 46], [wx - 60, wy + 220], [wx - 130, wy + 200]], 'rgba(255, 250, 220, 0.1)');
+  }
   ctx.strokeStyle = '#C8C8C8';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
@@ -421,6 +561,17 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
     ctx.lineTo(ox - 10, oy + 16);
     ctx.closePath();
     ctx.fill();
+    // Hay straw wisps inside trough
+    ctx.strokeStyle = '#C9A820';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let h = 0; h < 12; h++) {
+      const hx = ox + 16 + h * 32;
+      const hy = oy + 10 + h * 14.5;
+      ctx.moveTo(hx, hy);
+      ctx.lineTo(hx + 9, hy + 2);
+    }
+    ctx.stroke();
     ctx.strokeStyle = '#9BA4AE';
     ctx.lineWidth = 4;
     ctx.lineCap = 'round';
@@ -528,14 +679,32 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
   ctx.quadraticCurveTo(295, 180, 392, 202);
   ctx.stroke();
 
+  // Cast floor shadow under silo
+  ctx.fillStyle = 'rgba(28, 18, 12, 0.2)';
+  ctx.beginPath();
+  ctx.ellipse(120, 290, 68, 22, 0.2, 0, Math.PI * 2);
+  ctx.fill();
   poly(ctx, [[52, 238], [110, 210], [168, 238], [110, 266]], '#F28530');
   poly(ctx, [[52, 238], [110, 266], [110, 298], [52, 270]], '#D96B27');
   poly(ctx, [[168, 238], [110, 266], [110, 298], [168, 270]], '#B85314');
 
-  ctx.fillStyle = '#E87424';
+  const siloG = ctx.createLinearGradient(72, 50, 148, 50);
+  siloG.addColorStop(0, '#FF9E48');
+  siloG.addColorStop(0.55, '#E87424');
+  siloG.addColorStop(1, '#B34D10');
+  ctx.fillStyle = siloG;
   ctx.beginPath();
   ctx.roundRect(72, 50, 76, 190, 36);
   ctx.fill();
+  // Steel bands on silo
+  ctx.strokeStyle = 'rgba(90, 42, 12, 0.45)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(72, 100);
+  ctx.quadraticCurveTo(110, 112, 148, 100);
+  ctx.moveTo(72, 175);
+  ctx.quadraticCurveTo(110, 187, 148, 175);
+  ctx.stroke();
   ctx.fillStyle = '#B81D24';
   ctx.beginPath();
   ctx.ellipse(110, 48, 14, 12, 0, 0, Math.PI * 2);
@@ -548,6 +717,13 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
   ctx.beginPath();
   ctx.roundRect(117, 91 + 116 * (1 - fill), 12, 116 * fill, 6);
   ctx.fill();
+  // Glass reflection streak
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(118, 96);
+  ctx.lineTo(118, 202);
+  ctx.stroke();
 
   // Vitamin tank
   poly(ctx, [[196, 204], [226, 188], [256, 204], [226, 220]], '#F28530');
@@ -569,9 +745,15 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
   // Köfte-Matik + Conveyor
   poly(ctx, [[480, 55], [1450, 506], [1450, 561], [480, 110]], '#DCDCDC');
   poly(ctx, [[480, 110], [1450, 561], [1450, 576], [480, 125]], '#BEBEBE');
-  poly(ctx, [[590, 10], [685, 0], [740, 26], [740, 108], [665, 146], [590, 110]], '#E87424');
-  poly(ctx, [[590, 26], [665, 64], [665, 146], [590, 110]], '#D1621B');
-  poly(ctx, [[665, 64], [740, 26], [740, 108], [665, 146]], '#B85314');
+  poly(ctx, [[590, 10], [685, 0], [740, 26], [740, 108], [665, 146], [590, 110]], '#F28530');
+  polyGrad(ctx, [[590, 26], [665, 64], [665, 146], [590, 110]], 590, 26, 665, 146, '#E87424', '#BD5212');
+  polyGrad(ctx, [[665, 64], [740, 26], [740, 108], [665, 146]], 665, 26, 740, 146, '#C45A16', '#943D0A');
+  // Yellow/black hazard stripe + active status LED
+  poly(ctx, [[594, 98], [662, 132], [662, 140], [594, 106]], '#FFD166', '#2B1B1A', 1.2);
+  ctx.fillStyle = s.speed > 0 && f.cows > 0 ? '#52FF7A' : '#FF5252';
+  ctx.beginPath();
+  ctx.arc(654, 72, 4, 0, Math.PI * 2);
+  ctx.fill();
 
   // Rotating drive wheels
   for (const [wx, wy, wr] of [[614, 108, 13], [642, 86, 9]] as [number, number, number][]) {
@@ -646,8 +828,10 @@ function drawRestaurant(ctx: CanvasRenderingContext2D, s: GameState, time: numbe
   poly(ctx, [[640, -150], [840, -150], [500, 720], [280, 720]], 'rgba(255, 250, 225, 0.22)');
 
   // Walls
-  poly(ctx, [[-450, -150], [500, -150], [500, 15], [-450, 471]], '#F2F2F2');
-  poly(ctx, [[500, -150], [1450, -150], [1450, 452], [500, 15]], '#E6E6E6');
+  polyGrad(ctx, [[-450, -150], [500, -150], [500, 15], [-450, 471]], -150, 0, 500, 100, '#FAFAFA', '#E8E8E8');
+  polyGrad(ctx, [[500, -150], [1450, -150], [1450, 452], [500, 15]], 500, 0, 1200, 300, '#ECECEC', '#D8D8D8');
+  drawAOStrip(ctx, -450, 471, 500, 15, 0, 16, 0.14);
+  drawAOStrip(ctx, 500, 15, 1450, 452, 0, 16, 0.16);
   ctx.strokeStyle = '#9E1D22';
   ctx.lineWidth = 7;
   ctx.beginPath();
@@ -655,6 +839,10 @@ function drawRestaurant(ctx: CanvasRenderingContext2D, s: GameState, time: numbe
   ctx.lineTo(500, 15);
   ctx.lineTo(1450, 452);
   ctx.stroke();
+
+  // Framed Burger Krallığı wall crest
+  poly(ctx, [[695, 58], [765, 92], [765, 134], [695, 100]], '#FFFDF5', '#8C1D22', 3);
+  drawBurgerMini(ctx, 730, 96, 0.95);
 
   // Supply cabinet + red trays
   poly(ctx, [[10, 48], [168, -28], [168, 68], [10, 144]], '#A4ACB5');
@@ -705,10 +893,13 @@ function drawRestaurant(ctx: CanvasRenderingContext2D, s: GameState, time: numbe
       ctx.stroke();
     }
 
-    poly(ctx, [[x, y], [x + 250, y + 125], [x + 216, y + 142], [x - 34, y + 17]], '#CFD6DC');
+    polyGrad(ctx, [[x, y], [x + 250, y + 125], [x + 216, y + 142], [x - 34, y + 17]], x, y, x + 216, y + 142, '#DDE4EA', '#BAC4CE', '#8D97A2', 1.2);
     poly(ctx, [[x - 34, y + 17], [x + 216, y + 142], [x + 216, y + 168], [x - 34, y + 43]], '#9DA6AF');
     poly(ctx, [[x + 216, y + 142], [x + 250, y + 125], [x + 250, y + 151], [x + 216, y + 168]], '#7D858E');
-    poly(ctx, [[x + 28, y + 14], [x + 80, y + 40], [x + 58, y + 52], [x + 6, y + 26]], '#32363B');
+    poly(ctx, [[x + 28, y + 14], [x + 80, y + 40], [x + 58, y + 52], [x + 6, y + 26]], st.hired && r.patties > 0 ? '#4A2B1D' : '#32363B');
+    if (st.hired && !st.onStrike && r.patties > 0) {
+      poly(ctx, [[x + 24, y + 18], [x + 70, y + 41], [x + 58, y + 47], [x + 12, y + 24]], 'rgba(255, 110, 30, 0.35)');
+    }
     poly(ctx, [[x + 20, y - 24], [x + 84, y + 8], [x + 60, y + 20], [x - 4, y - 12]], '#E87424');
     poly(ctx, [[x + 6, y - 8], [x + 18, y - 2], [x + 18, y + 20], [x + 6, y + 14]], '#8C4319');
     poly(ctx, [[x + 106, y + 53], [x + 132, y + 66], [x + 118, y + 73], [x + 92, y + 60]], '#529A3A');
@@ -781,10 +972,19 @@ function drawRestaurant(ctx: CanvasRenderingContext2D, s: GameState, time: numbe
     }
   }
 
-  // Front continuous service counter
-  poly(ctx, [[445, 358], [882, 138], [914, 154], [477, 374]], '#D5DCE2');
-  poly(ctx, [[477, 374], [914, 154], [914, 200], [477, 420]], '#E87424');
-  poly(ctx, [[445, 358], [477, 374], [477, 420], [445, 404]], '#C45A16');
+  // Front continuous service counter + floor AO shadow
+  drawAOStrip(ctx, 445, 404, 477, 420, 4, 10, 0.22);
+  drawAOStrip(ctx, 477, 420, 914, 200, 4, 10, 0.22);
+  polyGrad(ctx, [[445, 358], [882, 138], [914, 154], [477, 374]], 445, 358, 914, 154, '#E3E9EE', '#C4CDD5');
+  polyGrad(ctx, [[477, 374], [914, 154], [914, 200], [477, 420]], 477, 374, 914, 200, '#F58231', '#D15B12');
+  poly(ctx, [[445, 358], [477, 374], [477, 420], [445, 404]], '#B84D0C');
+
+  // Cozy foreground dining tables & potted plants (clear of queues & manager)
+  drawPottedPlant(ctx, 946, 226, 0.95);
+  drawPottedPlant(ctx, 210, 472, 1.0);
+  drawDinerTable(ctx, 792, 418);
+  drawDinerTable(ctx, 918, 362);
+  drawDinerTable(ctx, 646, 488);
 
   for (let i = 0; i < 3; i++) {
     const { x, y } = deskPos(i);
@@ -948,12 +1148,18 @@ function drawHeadquarters(ctx: CanvasRenderingContext2D, s: GameState, time: num
 
   ctx.fillStyle = '#76A83E';
   ctx.fillRect(-450, -150, 1900, 870);
+  // Manicured lawn walkway & building exterior drop shadow
+  poly(ctx, [[0, 445], [335, 495], [485, 570], [180, 570], [0, 515]], '#C8C2AE');
+  poly(ctx, [[0, 328], [335, 495], [320, 520], [0, 355]], 'rgba(22, 38, 12, 0.22)');
 
   // 1. Boardroom
   const boardPts: [number, number][] = [[100, 122], [395, -26], [882, 216], [588, 364]];
   poly(ctx, boardPts, tex.board);
-  poly(ctx, [[100, 48], [395, -98], [395, -26], [100, 122]], '#EFEFEF');
-  poly(ctx, [[395, -98], [882, 144], [882, 216], [395, -26]], '#DEDEDE');
+  polyGrad(ctx, [[100, 48], [395, -98], [395, -26], [100, 122]], 100, 0, 395, 100, '#FAFAFA', '#E5E5E5');
+  polyGrad(ctx, [[395, -98], [882, 144], [882, 216], [395, -26]], 395, -98, 882, 216, '#E8E8E8', '#D0D0D0');
+  drawAOStrip(ctx, 100, 122, 395, -26, 6, 8, 0.14);
+  drawAOStrip(ctx, 395, -26, 882, 216, -6, 8, 0.14);
+  drawPottedPlant(ctx, 795, 200, 0.85);
 
   // Projector screen
   ctx.strokeStyle = '#7A7E82';
@@ -984,8 +1190,15 @@ function drawHeadquarters(ctx: CanvasRenderingContext2D, s: GameState, time: num
     drawBoardChair(ctx, bx + 2, by - 2);
     drawPerson(ctx, { x: bx, y: by, scale: 0.9, shirt: '#6A727A', shirtShade: '#464D54', tie: '#2B2D42', hair: hr, hairEdge: '#383B40', hairStyle: st, sitting: true, seed: bx * 0.01, time });
   }
-  poly(ctx, [[355, 100], [412, 72], [672, 202], [615, 230]], '#7C4A22');
+  polyGrad(ctx, [[355, 100], [412, 72], [672, 202], [615, 230]], 355, 100, 672, 202, '#9E6234', '#6E3E1A');
   poly(ctx, [[355, 100], [615, 230], [615, 244], [355, 114]], '#593215');
+  // Glossy specular reflection on mahogany table
+  ctx.strokeStyle = 'rgba(255, 236, 205, 0.35)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(392, 92);
+  ctx.lineTo(632, 212);
+  ctx.stroke();
 
   for (const [fx, fy, hr, st] of [
     [422, 136, '#9C9EA2', 'bald'], [486, 168, '#6B3E26', 'round'], [550, 200, '#C4C4C4', 'round'],
@@ -1000,11 +1213,25 @@ function drawHeadquarters(ctx: CanvasRenderingContext2D, s: GameState, time: num
   // 2. Marketing
   const mktPts: [number, number][] = [[0, 175], [100, 122], [588, 364], [335, 495], [0, 328]];
   poly(ctx, mktPts, tex.mkt);
-  poly(ctx, [[100, 122], [588, 364], [588, 292], [100, 48]], '#F2F2F2');
+  polyGrad(ctx, [[100, 122], [588, 364], [588, 292], [100, 48]], 100, 48, 588, 364, '#FAFAFA', '#DFDFDF');
   poly(ctx, [[100, 48], [588, 292], [596, 288], [108, 44]], '#C7C7C7');
-  poly(ctx, [[222, 126], [258, 144], [258, 178], [222, 160]], '#FFF');
-  poly(ctx, [[292, 162], [328, 180], [328, 214], [292, 196]], '#FFF');
+  drawAOStrip(ctx, 100, 122, 588, 364, -6, 8, 0.14);
+  // Vivid burger & fries campaign posters
+  poly(ctx, [[222, 126], [258, 144], [258, 178], [222, 160]], '#FFD166', '#D92626', 2);
+  drawBurgerMini(ctx, 240, 152, 0.52);
+  poly(ctx, [[292, 162], [328, 180], [328, 214], [292, 196]], '#4FA4FF', '#FFF', 2);
+  ctx.fillStyle = '#D92626';
+  ctx.fillRect(305, 182, 10, 12);
   poly(ctx, [[26, 188], [122, 140], [122, 192], [26, 240]], '#EFEFEF', '#9AA0A6', 2);
+  ctx.strokeStyle = '#E63946';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(40, 222);
+  ctx.lineTo(68, 196);
+  ctx.lineTo(86, 200);
+  ctx.lineTo(110, 164);
+  ctx.stroke();
+  drawPottedPlant(ctx, 520, 360, 0.85);
 
   poly(ctx, [[16, 296], [92, 258], [142, 283], [66, 321]], '#3A66B0');
   poly(ctx, [[16, 296], [66, 321], [66, 356], [16, 331]], '#2A4D8A');
@@ -1026,9 +1253,12 @@ function drawHeadquarters(ctx: CanvasRenderingContext2D, s: GameState, time: num
   // 3. PR Office
   const prPts: [number, number][] = [[335, 495], [882, 216], [1000, 275], [1000, 570], [485, 570]];
   poly(ctx, prPts, tex.pr);
-  poly(ctx, [[335, 495], [882, 216], [882, 144], [335, 423]], '#E6E6E6');
+  polyGrad(ctx, [[335, 495], [882, 216], [882, 144], [335, 423]], 335, 423, 882, 216, '#F2F2F2', '#DCDCDC');
   poly(ctx, [[335, 423], [882, 144], [874, 140], [327, 419]], '#C7C7C7');
+  drawAOStrip(ctx, 335, 495, 882, 216, 6, 8, 0.14);
   poly(ctx, [[512, 354], [560, 330], [560, 368], [512, 392]], '#4B8EC2', '#FFF', 3);
+  poly(ctx, [[610, 304], [648, 285], [648, 320], [610, 339]], '#FFF8EC', '#FFD166', 2.5);
+  drawPottedPlant(ctx, 945, 315, 0.9);
 
   poly(ctx, [[852, 188], [898, 165], [928, 180], [882, 203]], '#4A7A4A');
   poly(ctx, [[852, 188], [882, 203], [882, 265], [852, 250]], '#355E35');
@@ -1061,12 +1291,25 @@ export function drawScene(
   hover: Sel,
   ps: ParticleSystem
 ) {
-  ctx.clearRect(0, 0, 1000, 570);
+  ctx.clearRect(-450, -150, 1900, 870);
   if (s.section === 'agriculture') drawAgriculture(ctx, s, time, sel, hover, ps);
   else if (s.section === 'feedlot') drawFeedlot(ctx, s, time, sel, hover, ps);
   else if (s.section === 'restaurant') drawRestaurant(ctx, s, time, sel, hover, ps);
   else drawHeadquarters(ctx, s, time, sel, hover);
   ps.draw(ctx);
+
+  // Global Diorama Lighting Pass: warm top-left sunlight + subtle edge vignette
+  const sun = ctx.createRadialGradient(180, 60, 40, 480, 280, 760);
+  sun.addColorStop(0, 'rgba(255, 248, 210, 0.11)');
+  sun.addColorStop(1, 'rgba(255, 248, 210, 0)');
+  ctx.fillStyle = sun;
+  ctx.fillRect(-450, -150, 1900, 870);
+
+  const vig = ctx.createRadialGradient(500, 285, 320, 500, 285, 860);
+  vig.addColorStop(0, 'rgba(32, 18, 12, 0)');
+  vig.addColorStop(1, 'rgba(32, 18, 12, 0.14)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(-450, -150, 1900, 870);
 }
 
 export function hitTestScene(s: GameState, x: number, y: number, time: number): HitResult | null {
