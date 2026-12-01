@@ -472,9 +472,10 @@ export function drawPerson(ctx: CanvasRenderingContext2D, o: PersonDrawOpts) {
 
 export function drawCow(
   ctx: CanvasRenderingContext2D,
-  opts: { x: number; y: number; scale?: number; sick?: boolean; flip?: boolean; time: number; seed?: number; active?: boolean }
+  opts: { x: number; y: number; scale?: number; sick?: boolean; flip?: boolean; fatness?: number; time: number; seed?: number; active?: boolean }
 ) {
-  const { x, y, scale = 1, sick = false, flip = false, time, seed = 0, active = true } = opts;
+  const { x, y, scale = 1, sick = false, flip = false, fatness = 0.35, time, seed = 0, active = true } = opts;
+  const fat = Math.max(0, Math.min(1, fatness));
   const coat = sick ? '#84AB56' : '#B58F32';
   const topHi = sick ? '#9EC26E' : '#CEA946';
   const shade = sick ? '#64853C' : '#8A6B1E';
@@ -482,8 +483,9 @@ export function drawCow(
   const snout = sick ? '#D4B8C0' : '#FAD6D6';
   const ph = seed * 5.2;
   const tremble = sick && active ? Math.sin(time * 28 + ph) * 1.4 : 0;
-  const tailAng = active ? Math.sin(time * 3.4 + ph) * 0.22 : 0;
-  const headRot = !sick && active ? Math.max(0, Math.sin(time * 1.8 + ph)) * -0.18 : 0;
+  const tailAng = active ? Math.sin(time * 3.1 + ph) * 0.2 : 0;
+  const headRot = !sick && active ? (Math.sin(time * 1.4 + ph) * 0.5 + 0.5) * -0.22 : 0;
+  const breathe = active ? Math.sin(time * 2.2 + ph) * 0.45 : 0;
   const blink = ((time + seed * 3.7) % 4.2) > 4.06;
 
   ctx.save();
@@ -492,7 +494,7 @@ export function drawCow(
 
   ctx.fillStyle = 'rgba(31,18,14,0.18)';
   ctx.beginPath();
-  ctx.ellipse(2, 19, 22, 7, 0, 0, Math.PI * 2);
+  ctx.ellipse(2, 19, 20 + fat * 5, 6.5 + fat * 1.2, 0, 0, Math.PI * 2);
   ctx.fill();
 
   if (sick) {
@@ -536,22 +538,24 @@ export function drawCow(
   ctx.restore();
 
   // Body
+  const rx = 17.5 + fat * 5.0;
+  const ry = 11 + fat * 5.2 + breathe * 0.4;
   ctx.fillStyle = coat;
   ctx.strokeStyle = line;
   ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.ellipse(2, -1, 19, 12.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(2, -1 + fat * 1.2, rx, ry, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
   // Highlight & cream spot
   ctx.fillStyle = topHi;
   ctx.beginPath();
-  ctx.ellipse(2, -8, 12, 4, 0, 0, Math.PI * 2);
+  ctx.ellipse(2, -8 - fat * 1.5, 11 + fat * 3, 3.6 + fat * 1.1, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = 'rgba(255,244,220,0.72)';
   ctx.beginPath();
-  ctx.ellipse(5, -4, 5.5, 3.4, 0, 0, Math.PI * 2);
+  ctx.ellipse(5, -3.5, 5.2 + fat * 1.5, 3.2 + fat * 0.9, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Front legs

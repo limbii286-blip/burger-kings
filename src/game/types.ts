@@ -8,8 +8,9 @@ export interface FarmTile {
   col: number;
   kind: TileKind;
   fertility: number; // 0-100
-  density: number; // 1-3 (pasture)
+  density: number; // 1-4 (pasture)
   gmo: boolean; // süper gübre
+  cowGrowth: number; // 0..1 (pasture calf growth)
 }
 
 export interface FeedlotState {

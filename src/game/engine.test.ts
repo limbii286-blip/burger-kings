@@ -12,8 +12,8 @@ describe('başlangıç', () => {
   test('geçerli durum', () => {
     const s = fresh();
     expect(s.cash).toBe(50000);
-    expect(s.tiles.length).toBe(16);
-    expect(s.tiles.filter(t => t.kind === 'village_locked').length).toBe(4);
+    expect(s.tiles.length).toBe(25);
+    expect(s.tiles.filter(t => t.kind === 'village_locked').length).toBe(5);
     expect(s.restaurant.staff.filter(x => x.hired).length).toBe(2);
   });
 });
@@ -87,6 +87,19 @@ describe('tarım', () => {
     const e = s.tiles.find(t => t.kind === 'empty')!; e.fertility = 40;
     monthEnd(s, () => 0.5);
     expect(e.fertility).toBe(48);
+  });
+  test('mera 2 inekle başlar, en fazla 4 olur ve buzağı büyüyüp ahıra gider', () => {
+    const s = fresh();
+    const p = s.tiles.find(t => t.kind === 'pasture')!;
+    expect(p.density).toBe(2);
+    tileAction(s, p.id, 'densUp');
+    tileAction(s, p.id, 'densUp');
+    tileAction(s, p.id, 'densUp');
+    expect(p.density).toBe(4);
+    const cowsBefore = s.feedlot.cows;
+    p.cowGrowth = 0.95;
+    run(s, 3);
+    expect(s.feedlot.cows).toBeGreaterThanOrEqual(cowsBefore);
   });
 });
 

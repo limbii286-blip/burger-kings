@@ -66,9 +66,9 @@ function drawSelectionRing(ctx: CanvasRenderingContext2D, x: number, y: number, 
 // ============================================================================
 // 1. AGRICULTURE
 // ============================================================================
-const W = 194, H = 97;
-const tileX = (t: FarmTile) => 430 + (t.col - t.row) * (W / 2);
-const tileY = (t: FarmTile) => 122 + (t.col + t.row) * (H / 2);
+const W = 166, H = 83;
+const tileX = (t: FarmTile) => 470 + (t.col - t.row) * (W / 2);
+const tileY = (t: FarmTile) => 104 + (t.col + t.row) * (H / 2);
 const tilePts = (x: number, y: number, k = 1): [number, number][] => [
   [x, y - (H / 2) * k],
   [x + (W / 2) * k, y],
@@ -77,9 +77,10 @@ const tilePts = (x: number, y: number, k = 1): [number, number][] => [
 ];
 
 const HERDS: Record<number, [number, number][]> = {
-  1: [[-24, -6], [22, -4], [-2, 12]],
-  2: [[-30, -8], [16, -10], [-4, 2], [32, 4], [-24, 15]],
-  3: [[-34, -10], [8, -14], [36, -4], [-12, -2], [18, 4], [-36, 10], [-4, 16], [28, 16]],
+  1: [[0, 2]],
+  2: [[-22, -4], [20, 4]],
+  3: [[-26, -6], [18, -8], [0, 11]],
+  4: [[-28, -6], [16, -9], [-12, 11], [24, 9]],
 };
 
 const SOY_SPOTS: [number, number][] = [
@@ -255,7 +256,7 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
   if (sameSel(sel, { k: 'town' })) drawSelectionPoly(ctx, [[4, 4], [240, 4], [110, 162], [4, 214]]);
   else if (sameSel(hover, { k: 'town' })) drawSelectionPoly(ctx, [[4, 4], [240, 4], [110, 162], [4, 214]], true);
 
-  // 4x4 farm grid
+  // 5x5 farm grid
   const tiles = [...s.tiles].sort((a, b) => a.row + a.col - (b.row + b.col));
   const p = s.monthProgress;
 
@@ -306,12 +307,14 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
       ctx.strokeStyle = '#8C673E';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(x - 76, y);
-      ctx.lineTo(x, y - 38);
-      ctx.lineTo(x + 76, y);
+      ctx.moveTo(x - 66, y);
+      ctx.lineTo(x, y - 33);
+      ctx.lineTo(x + 66, y);
       ctx.stroke();
-      (HERDS[t.density] || HERDS[1]).forEach(([ox, oy], i) => {
-        drawCow(ctx, { x: x + ox, y: y + oy, scale: 0.68, flip: i % 2 === 1, time, seed: i * 0.7 + t.id, active: s.speed > 0 });
+      const g = Math.max(0, Math.min(1, t.cowGrowth ?? 0.15));
+      const cowScale = 0.52 + g * 0.28;
+      (HERDS[t.density] || HERDS[2]).forEach(([ox, oy], i) => {
+        drawCow(ctx, { x: x + ox, y: y + oy, scale: cowScale, fatness: 0.2 + g * 0.4, flip: i % 2 === 1, time, seed: i * 0.7 + t.id, active: s.speed > 0 });
       });
     } else if (t.kind === 'forest') {
       poly(ctx, pts, 'rgba(115, 163, 65, 0.45)');
@@ -338,13 +341,23 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
     }
 
     if (t.kind === 'soy' || t.kind === 'pasture') {
-      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
       ctx.beginPath();
-      ctx.roundRect(x - 30, y + 23, 60, 6, 3);
+      ctx.roundRect(x - 28, y + 18, 56, 5, 2.5);
       ctx.fill();
       ctx.fillStyle = t.fertility < 30 ? '#FF5252' : '#7CE843';
       ctx.beginPath();
-      ctx.roundRect(x - 30, y + 23, Math.max(4, (60 * t.fertility) / 100), 6, 3);
+      ctx.roundRect(x - 28, y + 18, Math.max(4, (56 * t.fertility) / 100), 5, 2.5);
+      ctx.fill();
+
+      const prog = t.kind === 'soy' ? s.monthProgress : Math.max(0, Math.min(1, t.cowGrowth ?? 0));
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.beginPath();
+      ctx.roundRect(x - 28, y + 24.5, 56, 4.5, 2);
+      ctx.fill();
+      ctx.fillStyle = t.kind === 'soy' ? (p >= 0.8 ? '#FFA726' : '#FFD166') : '#4FC3F7';
+      ctx.beginPath();
+      ctx.roundRect(x - 28, y + 24.5, Math.max(3, 56 * prog), 4.5, 2);
       ctx.fill();
     }
 
@@ -431,8 +444,20 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
   // Back pen
   poly(ctx, [[392, 205], [478, 168], [880, 356], [794, 394]], '#8C826E');
   for (const c of back) {
-    const cs: Sel = { k: 'cow', index: c.idx, sick: c.idx < f.sickCows };
-    drawCow(ctx, { x: c.x, y: c.y, scale: 0.9, sick: c.idx < f.sickCows, flip: false, time, seed: c.idx * 0.9, active: s.speed > 0 });
+    const sick = c.idx < f.sickCows;
+    const cs: Sel = { k: 'cow', index: c.idx, sick };
+    const fatness = sick ? 0.15 : c.idx === 0 ? Math.min(1, 0.45 + f.progress * 0.55) : Math.max(0.2, 0.6 - c.idx * 0.04 + f.progress * 0.25);
+    drawCow(ctx, { x: c.x, y: c.y, scale: 0.9, sick, flip: false, fatness, time, seed: c.idx * 0.9, active: s.speed > 0 });
+    if (!sick) {
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.beginPath();
+      ctx.roundRect(c.x - 13, c.y + 18, 26, 4, 2);
+      ctx.fill();
+      ctx.fillStyle = fatness > 0.8 ? '#FFA726' : '#FFD166';
+      ctx.beginPath();
+      ctx.roundRect(c.x - 13, c.y + 18, Math.max(3, 26 * fatness), 4, 2);
+      ctx.fill();
+    }
     if (sameSel(sel, cs)) drawSelectionRing(ctx, c.x, c.y, 30, time);
     else if (sameSel(hover, cs)) drawSelectionRing(ctx, c.x, c.y, 30, time, true);
   }
@@ -464,8 +489,20 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
   // Front pen
   poly(ctx, [[168, 308], [254, 271], [656, 459], [570, 497]], '#8C826E');
   for (const c of front) {
-    const cs: Sel = { k: 'cow', index: c.idx, sick: c.idx < f.sickCows };
-    drawCow(ctx, { x: c.x, y: c.y, scale: 0.9, sick: c.idx < f.sickCows, flip: true, time, seed: c.idx * 0.9, active: s.speed > 0 });
+    const sick = c.idx < f.sickCows;
+    const cs: Sel = { k: 'cow', index: c.idx, sick };
+    const fatness = sick ? 0.15 : c.idx === 0 ? Math.min(1, 0.45 + f.progress * 0.55) : Math.max(0.2, 0.6 - c.idx * 0.04 + f.progress * 0.25);
+    drawCow(ctx, { x: c.x, y: c.y, scale: 0.9, sick, flip: false, fatness, time, seed: c.idx * 0.9, active: s.speed > 0 });
+    if (!sick) {
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.beginPath();
+      ctx.roundRect(c.x - 13, c.y + 18, 26, 4, 2);
+      ctx.fill();
+      ctx.fillStyle = fatness > 0.8 ? '#FFA726' : '#FFD166';
+      ctx.beginPath();
+      ctx.roundRect(c.x - 13, c.y + 18, Math.max(3, 26 * fatness), 4, 2);
+      ctx.fill();
+    }
     if (sameSel(sel, cs)) drawSelectionRing(ctx, c.x, c.y, 30, time);
     else if (sameSel(hover, cs)) drawSelectionRing(ctx, c.x, c.y, 30, time, true);
   }

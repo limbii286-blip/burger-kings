@@ -8,13 +8,21 @@ export type Rng = () => number;
 // ---------- başlangıç ----------
 export function createInitialState(): GameState {
   const kinds: TileKind[] = [
-    'forest', 'forest', 'empty', 'park',
-    'empty', 'soy', 'pasture', 'empty',
-    'village_locked', 'village_locked', 'empty', 'forest',
-    'village_locked', 'village_locked', 'park', 'empty',
+    'forest', 'forest', 'empty', 'empty', 'park',
+    'empty', 'soy', 'empty', 'empty', 'forest',
+    'empty', 'empty', 'pasture', 'empty', 'empty',
+    'village_locked', 'village_locked', 'empty', 'park', 'empty',
+    'village_locked', 'village_locked', 'village_locked', 'empty', 'forest',
   ];
   const tiles: FarmTile[] = kinds.map((kind, i) => ({
-    id: i, row: Math.floor(i / 4), col: i % 4, kind, fertility: 100, density: 1, gmo: false,
+    id: i,
+    row: Math.floor(i / 5),
+    col: i % 5,
+    kind,
+    fertility: 100,
+    density: kind === 'pasture' ? 2 : 1,
+    gmo: false,
+    cowGrowth: kind === 'pasture' ? 0.15 : 0,
   }));
   const staff: StaffSlot[] = [];
   for (let i = 0; i < 6; i++) {
@@ -88,21 +96,22 @@ export function tileAction(s: GameState, id: number, act: TileAct) {
       const cost = t.kind === 'empty' || wasWild ? (act === 'soy' ? B.soyCost : B.pastureCost) : B.pastureCost;
       if (!spend(s, cost)) return;
       t.kind = act;
-      t.density = 1;
+      t.density = act === 'pasture' ? 2 : 1;
       t.gmo = false;
+      t.cowGrowth = act === 'pasture' ? 0.15 : 0;
       if (wasWild) { hit(s, 'nature', -12); t.fertility = 100; notify(s, 'Doğa Dostları ağaçların gitmesine üzüldü 🌳', 'warn'); }
       break;
     }
     case 'sell':
       if (t.kind !== 'soy' && t.kind !== 'pasture') return;
       s.cash += B.sellValue;
-      t.kind = 'empty'; t.gmo = false;
+      t.kind = 'empty'; t.gmo = false; t.cowGrowth = 0;
       break;
     case 'gmo':
       if (t.kind !== 'soy') return;
       t.gmo = !t.gmo;
       break;
-    case 'densUp': if (t.kind === 'pasture') t.density = Math.min(3, t.density + 1); break;
+    case 'densUp': if (t.kind === 'pasture') t.density = Math.min(4, t.density + 1); break;
     case 'densDown': if (t.kind === 'pasture') t.density = Math.max(1, t.density - 1); break;
     case 'heal':
       if (t.kind !== 'barren') return;
@@ -306,6 +315,18 @@ export function tick(s: GameState, dtReal: number, rng: Rng = Math.random) {
   for (const c of r.coins) c.age += dtReal;
   r.coins = r.coins.filter(c => c.age < 1.2);
 
+  // Mera: buzağı büyümesi ve ahıra sevk
+  for (const t of s.tiles) {
+    if (t.kind !== 'pasture') continue;
+    const pastureRate = 0.55 * t.density * (t.fertility / 100 + 0.3) * perSec * dt;
+    t.cowGrowth = (t.cowGrowth ?? 0) + pastureRate;
+    while (t.cowGrowth >= 1 && f.cows < f.capacity) {
+      t.cowGrowth -= 1;
+      f.cows += 1;
+    }
+    if (t.cowGrowth > 1) t.cowGrowth = 1;
+  }
+
   s.monthProgress += dt * perSec;
   if (s.monthProgress >= 1) { s.monthProgress -= 1; monthEnd(s, rng); }
 }
@@ -321,8 +342,7 @@ export function monthEnd(s: GameState, rng: Rng = Math.random) {
       f.fodder = Math.min(400, f.fodder + B.soyYield * (t.fertility / 100) * (t.gmo ? B.gmoYieldBonus : 1));
       t.fertility -= t.gmo ? 14 : 8;
     } else if (t.kind === 'pasture') {
-      f.growth += 0.6 * t.density * (t.fertility / 100 + 0.3);
-      t.fertility -= [0, 2, 4, 7][t.density];
+      t.fertility -= [0, 2, 3, 5, 7][t.density] ?? 3;
     } else if (t.kind === 'empty') {
       t.fertility = Math.min(100, t.fertility + 8);
     }

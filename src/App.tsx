@@ -125,7 +125,7 @@ export default function App() {
       if (cur.screen === 'playing' && cur.speed > 0) {
         const n = structuredClone(cur);
         E.tick(n, dt);
-        if (n.restaurant.soldTotal > cur.restaurant.soldTotal && Math.random() < 0.5) A.playCoin();
+        if (cur.section === 'restaurant' && n.restaurant.soldTotal > cur.restaurant.soldTotal && Math.random() < 0.5) A.playCoin();
         if (n.milestones.length > cur.milestones.length) {
           const newest = n.milestones[n.milestones.length - 1];
           const meta = ACHIEVEMENT_META[newest];
@@ -149,6 +149,10 @@ export default function App() {
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, [commit]);
+
+  useEffect(() => {
+    A.setMusicSection(s.section, sound && s.screen === 'playing' && s.speed > 0);
+  }, [s.section, s.screen, s.speed, sound]);
 
   useEffect(() => {
     if (!achToast) return;
@@ -244,8 +248,8 @@ export default function App() {
       }
       if (t.kind === 'pasture') {
         out.push({ key: 'soy', icon: <SoyIcon />, label: 'Soyaya çevir', desc: 'Meraya veda, soya tarlası olsun.', cost: fmt(B.pastureCost), run: m(g => E.tileAction(g, id, 'soy')), disabled: s.cash < B.pastureCost });
-        out.push({ key: 'up', icon: <PlusIcon />, label: 'Sürüyü artır', desc: 'Daha çok inek, daha hızlı yorulan toprak.', run: m(g => E.tileAction(g, id, 'densUp')) });
-        out.push({ key: 'dn', icon: <MinusIcon />, label: 'Sürüyü azalt', desc: 'Daha az inek, toprak dinlenir.', run: m(g => E.tileAction(g, id, 'densDown')) });
+        out.push({ key: 'up', icon: <PlusIcon />, label: 'Sürüyü artır', desc: 'Daha çok inek, daha hızlı yorulan toprak.', run: m(g => E.tileAction(g, id, 'densUp')), disabled: t.density >= 4 });
+        out.push({ key: 'dn', icon: <MinusIcon />, label: 'Sürüyü azalt', desc: 'Daha az inek, toprak dinlenir.', run: m(g => E.tileAction(g, id, 'densDown')), disabled: t.density <= 1 });
       }
       if (t.kind === 'soy' || t.kind === 'pasture')
         out.push({ key: 'sell', icon: <CoinIcon />, label: 'Araziyi sat', desc: 'Araziyi boşalt ve para kazan. Boş arazi dinlenir.', cost: `+${fmt(B.sellValue)}`, run: m(g => E.tileAction(g, id, 'sell')) });
@@ -338,7 +342,7 @@ export default function App() {
     if (sel.k === 'tile') {
       const t = s.tiles[sel.id];
       const names = { empty: 'Boş arazi', soy: 'Soya tarlası', pasture: 'Mera', forest: 'Orman', park: 'Çiçek bahçesi', village_locked: 'Köy (izin gerekli: Yeşilköy’e tıkla)', barren: 'Çorak toprak' };
-      return `${names[t.kind]} · Verimlilik: %${Math.round(t.fertility)}${t.kind === 'pasture' ? ` · Sürü: ${t.density}` : ''}`;
+      return `${names[t.kind]} · Verimlilik: %${Math.round(t.fertility)}${t.kind === 'pasture' ? ` · Sürü: ${t.density}/4` : ''}`;
     }
     if (sel.k === 'town') return `Yeşilköy · ${s.villageBribed ? 'Köy arazileri açık' : 'Köy arazileri kilitli'}`;
     if (sel.k === 'silo') return `Yem-Matik · Yem: ${Math.round(f.fodder)} · Dolgu: ${f.useFiller ? 'açık' : 'kapalı'} · Vitamin: ${f.useVitamins ? 'açık' : 'kapalı'}`;
