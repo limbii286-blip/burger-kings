@@ -32,7 +32,7 @@ button { font: inherit; cursor: pointer; color: inherit; }
   color: var(--gold); font-family: 'Fredoka', sans-serif; font-size: 1.15em;
 }
 .bar .pill { background: #8e171d; border-radius: 999px; padding: .3em 1em; white-space: nowrap; }
-.bar .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bar .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dock-svg { position: absolute; left: 0; bottom: 0; width: 26.5%; height: 28%; z-index: 2; pointer-events: none; }
 .secbtn {
   position: absolute; width: 5.5%; aspect-ratio: 1; z-index: 3; box-shadow: 0 3px 0 #0005; border-radius: 50%; border: 3.5px solid var(--gold);
@@ -43,8 +43,13 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .alert { position: absolute; top: -3px; right: -3px; width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid #fff; animation: pulse 0.8s infinite alternate; }
 .alert.warn { background: #ffb300; } .alert.danger { background: #ff1744; }
 @keyframes pulse { to { transform: scale(1.35); } }
-.menubtn { position: absolute; left: 1.2%; bottom: 8%; background: #3a8dde; color: #fff; border: 2.5px solid #fff; border-radius: 8px; padding: .2em .8em; font-family: 'Fredoka'; font-size: 1em; z-index: 3; }
-.cash { position: absolute; left: 1.2%; bottom: 1.4%; background: #8e171d; color: var(--gold); padding: .18em .8em; border-radius: 999px; font-family: 'Fredoka'; font-size: 1.4em; z-index: 3; min-width: 13.5%; text-align: center; }
+.menubtn {
+  position: absolute; left: 1%; bottom: 7.4%; width: 13.5%; height: 6.4%;
+  background: linear-gradient(180deg, #4fa4ff 0%, #3a8dde 100%); color: #1a2a3a; font-weight: 800;
+  border: none; clip-path: polygon(0 0, 18% 0, 100% 100%, 0 100%);
+  padding: 0 2.6em 0 .6em; text-align: left; font-family: 'Fredoka'; font-size: .95em; z-index: 3;
+}
+.cash { position: absolute; left: 1%; bottom: 1.3%; background: #8e171d; color: var(--gold); padding: .18em .8em; border-radius: 999px; font-family: 'Fredoka'; font-size: 1.35em; z-index: 3; min-width: 14.5%; text-align: center; border: 2px solid #a82027; }
 .timebox { position: absolute; top: 0; right: 0; background: var(--red); border-bottom-left-radius: 28px; padding: .6em 1em; display: flex; gap: .6em; align-items: center; color: var(--gold); font-family: 'Fredoka'; font-size: 1.2em; z-index: 3; }
 .timebox button { background: var(--red-dark); border: 2px solid var(--gold); border-radius: 8px; padding: .1em .6em; color: var(--gold); }
 .timebox button.on { background: var(--gold); color: var(--red-dark); }

@@ -1,94 +1,154 @@
 import { isSel, type SceneProps } from './shared';
 import { CashierCharacter, CookCharacter, CustomerCharacter, ManagerCharacter } from './art/Characters';
-import { ArtDefs, IsoBox, VectorBurger, VectorPatty } from './art/Sprites';
+import { VectorBurger, VectorPatty } from './art/Sprites';
 
-const grillPos = (i: number) => ({ x: 96 + i * 76, y: 152 + i * 38 });
-const deskPos = (i: number) => ({ x: 435 + i * 86, y: 195 + i * 44 });
+// 3 long diagonal assembly lines on the left
+const linePos = (i: number) => ({ x: 45 + i * 112, y: 180 - i * 54 });
+// 3 cash registers along the continuous diagonal counter
+const deskPos = (i: number) => ({ x: 418 + i * 124, y: 312 - i * 62 });
 
 export function RestaurantScene({ s, sel, setSel }: SceneProps) {
   const r = s.restaurant;
 
   return (
     <svg className="scene" viewBox="0 0 1000 570">
-      <ArtDefs />
       <defs>
-        <pattern id="isoCheck" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(26) skewX(-28)">
-          <rect width="48" height="48" fill="#fff9ef" />
-          <rect width="24" height="24" fill="#ffe1b5" />
-          <rect x="24" y="24" width="24" height="24" fill="#ffe1b5" />
+        <pattern id="dinerFloor" width="52" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(26.5)">
+          <rect width="52" height="26" fill="#E8D5A8" />
+          <rect width="26" height="13" fill="#DFC896" />
+          <rect x="26" y="13" width="26" height="13" fill="#DFC896" />
         </pattern>
       </defs>
 
-      <rect width="1000" height="570" fill="url(#isoCheck)" />
-      <polygon points="0,0 440,0 440,82 0,290" fill="#ffd2d2" stroke="#38221e" strokeWidth="3" />
-      <polygon points="440,0 1000,0 1000,215 440,82" fill="#ffe7e7" stroke="#38221e" strokeWidth="3" />
-      <polyline points="0,242 440,50 1000,182" fill="none" stroke="#e63946" strokeWidth="8" opacity=".68" />
+      {/* Full-bleed diagonal checkered tile floor */}
+      <rect width="1000" height="570" fill="url(#dinerFloor)" />
 
-      {/* Backlit Menu Board */}
-      <g transform="translate(505,20) skewY(13)" filter="url(#fAO)">
-        <rect x="0" y="0" width="174" height="64" rx="10" fill="url(#gRed3d)" stroke="#38221e" strokeWidth="3" />
-        <rect x="8" y="8" width="158" height="48" rx="6" fill="#fff8ec" />
-        <text x="87" y="29" className="label" fontSize="15" style={{ fill: '#e63946' }}>BURGER KRALLIĞI</text>
-        <text x="87" y="47" className="label" fontSize="13">Menü ₺45 · Taze!</text>
+      {/* Crisp white back walls with thin crimson baseboard */}
+      <polygon points="0,0 500,0 500,15 0,255" fill="#F2F2F2" />
+      <polygon points="500,0 1000,0 1000,245 500,15" fill="#E6E6E6" />
+      <polyline points="0,255 500,15 1000,245" fill="none" stroke="#9E1D22" strokeWidth="7" />
+
+      {/* Top-Left Grey Supply Cabinet with stacked red trays */}
+      <g>
+        <polygon points="10,48 168,-28 168,68 10,144" fill="#A4ACB5" />
+        <polygon points="10,72 168,-4 168,14 10,90" fill="#7D858E" />
+        {[0, 1, 2, 3].map(k => (
+          <ellipse key={k} cx={48 + k * 32} cy={48 - k * 15} rx="12" ry="6" fill="#D93829" />
+        ))}
       </g>
 
-      {/* 3 Stainless-Steel Grill Stations (Upper-Left Diagonal) */}
+      {/* Double Orange Swinging Kitchen Doors with portholes */}
+      <g>
+        <polygon points="510,-12 630,46 630,136 510,78" fill="#8C261A" />
+        <polygon points="518,-6 566,17 566,102 518,79" fill="#E87424" />
+        <polygon points="572,20 622,44 622,129 572,105" fill="#E87424" />
+        <ellipse cx="542" cy="36" rx="9" ry="13" fill="#D9F4FF" />
+        <ellipse cx="597" cy="62" rx="9" ry="13" fill="#D9F4FF" />
+      </g>
+
+      {/* 3 Long Diagonal Stainless-Steel Assembly Lines (Left) */}
       {[0, 1, 2].map(i => {
-        const { x, y } = grillPos(i);
+        const { x, y } = linePos(i);
         const st = r.staff[i];
         const selected = isSel(sel, { k: 'staff', idx: i });
         return (
-          <g key={i} className="hot" onClick={() => setSel({ k: 'staff', idx: i })} filter="url(#fAO)">
-            <IsoBox x={x} y={y} dx1={54} dy1={27} dx2={-48} dy2={24} h={34} top="url(#gChrome3d)" left="#94a0b2" right="#6e798c" strokeWidth={2} />
-            <polygon points={`${x},${y + 6} ${x + 36},${y + 24} ${x + 4},${y + 40} ${x - 32},${y + 22}`} fill="#2b2d42" stroke="#38221e" strokeWidth="1.5" />
-            <circle cx={x + 14} cy={y + 44} r="3" fill={st.hired && !st.onStrike ? '#ff5252' : '#555'} />
+          <g key={i} className="hot" onClick={() => setSel({ k: 'staff', idx: i })}>
+            {/* Long steel counter */}
+            <polygon points={`${x},${y} ${x + 250},${y + 125} ${x + 216},${y + 142} ${x - 34},${y + 17}`} fill="#CFD6DC" />
+            <polygon points={`${x - 34},${y + 17} ${x + 216},${y + 142} ${x + 216},${y + 168} ${x - 34},${y + 43}`} fill="#9DA6AF" />
+            <polygon points={`${x + 216},${y + 142} ${x + 250},${y + 125} ${x + 250},${y + 151} ${x + 216},${y + 168}`} fill="#7D858E" />
+
+            {/* Dark ribbed sizzling griddle + orange overhead grill hood */}
+            <polygon points={`${x + 28},${y + 14} ${x + 80},${y + 40} ${x + 58},${y + 52} ${x + 6},${y + 26}`} fill="#32363B" />
+            <polygon points={`${x + 20},${y - 24} ${x + 84},${y + 8} ${x + 60},${y + 20} ${x - 4},${y - 12}`} fill="#E87424" />
+            <rect x={x + 6} y={y - 8} width="12" height="24" fill="#8C4319" />
+
+            {/* Recessed green lettuce & orange sauce bins */}
+            <polygon points={`${x + 106},${y + 53} ${x + 132},${y + 66} ${x + 118},${y + 73} ${x + 92},${y + 60}`} fill="#529A3A" />
+            <polygon points={`${x + 140},${y + 70} ${x + 166},${y + 83} ${x + 152},${y + 90} ${x + 126},${y + 77}`} fill="#E87424" />
+
+            {/* Red ketchup & yellow mustard squeeze bottles */}
+            <rect x={x + 178} y={y + 82} width="12" height="22" rx="4" fill="#D92626" />
+            <rect x={x + 195} y={y + 90} width="12" height="22" rx="4" fill="#F2C94C" />
+
             {st.hired && !st.onStrike && r.patties > 0 && (
               <g>
-                <VectorPatty x={x + 2} y={y + 22} scale={0.75} />
+                <VectorPatty x={x + 44} y={y + 32} scale={0.72} />
                 <g className="steam">
-                  <circle cx={x} y={y - 4} r="5" fill="#fff8ec" opacity=".82" />
-                  <circle cx={x + 9} y={y - 12} r="7" fill="#fff8ec" opacity=".82" />
+                  <circle cx={x + 42} cy={y + 8} r="5" fill="#FFF8EC" opacity=".75" />
+                  <circle cx={x + 50} cy={y} r="6.5" fill="#FFF8EC" opacity=".75" />
                 </g>
               </g>
             )}
+
             {st.hired ? (
-              <CookCharacter x={x - 34} y={y + 2} morale={st.morale} strike={st.onStrike} scale={0.95} />
+              <CookCharacter x={x + 110} y={y + 6} morale={st.morale} strike={st.onStrike} scale={0.96} />
             ) : (
               <g>
-                <circle cx={x - 24} cy={y + 12} r="18" fill="#fff8ec" stroke="#38221e" strokeWidth="2.5" />
-                <path d={`M${x - 31},${y + 12} H${x - 17} M${x - 24},${y + 5} V${y + 19}`} stroke="#6ab04c" strokeWidth="4" strokeLinecap="round" />
+                <circle cx={x + 110} cy={y + 24} r="17" fill="#FFF8EC" stroke="#38221E" strokeWidth="2.2" />
+                <path d={`M${x + 103},${y + 24} H${x + 117} M${x + 110},${y + 17} V${y + 31}`} stroke="#529A3A" strokeWidth="3.8" strokeLinecap="round" />
               </g>
             )}
-            {selected && <circle cx={x} cy={y + 20} r="52" className="sel" />}
+
+            {selected && (
+              <polygon
+                points={`${x - 36},${y + 15} ${x + 252},${y + 123} ${x + 216},${y + 172} ${x - 36},${y + 46}`}
+                fill="#9AE8FF"
+                fillOpacity="0.22"
+                stroke="#9AE8FF"
+                strokeWidth="3.2"
+              />
+            )}
           </g>
         );
       })}
 
-      {/* Center Warming Rack */}
-      <g filter="url(#fAO)">
-        <IsoBox x={240} y={390} dx1={74} dy1={37} dx2={-38} dy2={19} h={30} top="url(#gGold3d)" left="#f4a261" right="#d9823b" strokeWidth={2} />
-        <VectorPatty x={236} y={405} scale={0.85} />
-        <VectorBurger x={278} y={424} scale={0.85} />
-        <rect x="200" y="458" width="132" height="24" rx="12" fill="#fff8ec" stroke="#38221e" strokeWidth="2" />
-        <text x="266" y="474" className="label" fontSize="14">Köfte: {r.patties} · Burger: {r.burgers}</text>
+      {/* Center-Right: Continuous 2-Tier Diagonal Service Counter + Hanging Menu Sign */}
+      <g>
+        {/* Back cabinet row */}
+        <polygon points="340,315 785,92 825,112 380,335" fill="#C4CCD4" />
+        <polygon points="380,335 825,112 825,152 380,375" fill="#8C96A0" />
+        {/* Red & green soda dispensers */}
+        <rect x="366" y="256" width="24" height="28" rx="3" fill="#D92626" />
+        <rect x="394" y="242" width="24" height="28" rx="3" fill="#3A9D3A" />
+
+        {/* Front continuous service counter (orange base + grey top) */}
+        <polygon points="445,358 882,138 914,154 477,374" fill="#D5DCE2" />
+        <polygon points="477,374 914,154 914,200 477,420" fill="#E87424" />
+        <polygon points="445,358 477,374 477,420 445,404" fill="#C45A16" />
+
+        {/* Hanging Illuminated Orange Menu Sign */}
+        <g transform="translate(455,212) skewY(-26.5)">
+          <rect x="0" y="0" width="440" height="46" fill="#E87424" />
+          <rect x="8" y="5" width="66" height="36" fill="#2E7DD1" />
+          {/* Fries art */}
+          <rect x="26" y="18" width="28" height="20" fill="#D92626" />
+          <rect x="29" y="10" width="4" height="10" fill="#FFD166" />
+          <rect x="35" y="8" width="4" height="12" fill="#FFD166" />
+          <rect x="41" y="10" width="4" height="10" fill="#FFD166" />
+          <rect x="47" y="11" width="4" height="9" fill="#FFD166" />
+
+          <rect x="82" y="5" width="72" height="36" fill="#3A9D3A" />
+          <VectorBurger x={118} y={24} scale={0.9} />
+
+          {/* Black menu board */}
+          <rect x="162" y="5" width="136" height="36" fill="#181A1C" />
+          <line x1="172" y1="14" x2="225" y2="14" stroke="#FFF" strokeWidth="2" strokeDasharray="5 3" />
+          <line x1="172" y1="22" x2="218" y2="22" stroke="#FFD166" strokeWidth="2" strokeDasharray="4 3" />
+          <line x1="172" y1="30" x2="228" y2="30" stroke="#FFF" strokeWidth="2" strokeDasharray="6 3" />
+          <line x1="238" y1="14" x2="288" y2="14" stroke="#FFF" strokeWidth="2" strokeDasharray="5 3" />
+          <line x1="238" y1="22" x2="282" y2="22" stroke="#FFD166" strokeWidth="2" strokeDasharray="4 3" />
+          <line x1="238" y1="30" x2="288" y2="30" stroke="#FFF" strokeWidth="2" strokeDasharray="6 3" />
+
+          {/* Soda + Burger */}
+          <rect x="306" y="5" width="60" height="36" fill="#F2F2F2" />
+          <polygon points="326,14 346,14 343,36 329,36" fill="#D92626" />
+          <rect x="372" y="5" width="60" height="36" fill="#E87424" />
+          <VectorBurger x={402} y={24} scale={0.85} />
+        </g>
       </g>
 
-      {/* Center Aisle Manager (Müdür) — standing clearly in open aisle */}
-      <g className="hot" onClick={() => setSel({ k: 'manager' })}>
-        <circle cx="340" cy="340" r="34" fill="#fff0" />
-        <ManagerCharacter x={340} y={340} scale={1.02} />
-        <rect x="310" y="369" width="60" height="20" rx="10" fill="#2b2d42" stroke="#ffd166" strokeWidth="1.6" />
-        <text x="340" y="383" className="label" fontSize="12" style={{ fill: '#ffd166' }}>Müdür</text>
-        {isSel(sel, { k: 'manager' }) && <circle cx="340" cy="337" r="38" className="sel" />}
-      </g>
-
-      {/* Continuous Diagonal Fast-Food Service Counter (spans all 3 registers seamlessly) */}
-      <g filter="url(#fAO)">
-        <IsoBox x={440} y={202} dx1={232} dy1={118} dx2={-44} dy2={22} h={38} top="url(#gGold3d)" left="url(#gRed3d)" right="#9e1b24" strokeWidth={2.4} />
-        <line x1="400" y1="250" x2="626" y2="366" stroke="#ffd166" strokeWidth="4" strokeLinecap="round" />
-      </g>
-
-      {/* 3 Integrated Cashier Positions along the Continuous Counter */}
+      {/* 3 Integrated Cashiers & White POS Registers along the Service Counter */}
       {[0, 1, 2].map(i => {
         const { x, y } = deskPos(i);
         const st = r.staff[3 + i];
@@ -96,51 +156,48 @@ export function RestaurantScene({ s, sel, setSel }: SceneProps) {
         return (
           <g key={i} className="hot" onClick={() => setSel({ k: 'staff', idx: 3 + i })}>
             {st.hired ? (
-              <CashierCharacter x={x - 16} y={y + 12} morale={st.morale} strike={st.onStrike} scale={0.95} />
+              <CashierCharacter x={x + 12} y={y + 8} morale={st.morale} strike={st.onStrike} scale={0.96} />
             ) : (
               <g>
-                <circle cx={x - 16} cy={y + 16} r="18" fill="#fff8ec" stroke="#38221e" strokeWidth="2.5" />
-                <path d={`M${x - 23},${y + 16} H${x - 9} M${x - 16},${y + 9} V${y + 23}`} stroke="#6ab04c" strokeWidth="4" strokeLinecap="round" />
+                <circle cx={x + 12} cy={y + 18} r="17" fill="#FFF8EC" stroke="#38221E" strokeWidth="2.2" />
+                <path d={`M${x + 5},${y + 18} H${x + 19} M${x + 12},${y + 11} V${y + 25}`} stroke="#529A3A" strokeWidth="3.8" strokeLinecap="round" />
               </g>
             )}
-            {/* POS Cash Register on the counter */}
-            <IsoBox x={x + 22} y={y + 18} dx1={20} dy1={10} dx2={-16} dy2={8} h={15} top="#fff8ec" left="#d5dbe0" right="#94a0b2" strokeWidth={1.6} />
-            {/* Invisible generous hit area */}
-            <circle cx={x + 8} cy={y + 24} r="44" fill="#fff0" />
-            {selected && <circle cx={x + 8} cy={y + 24} r="48" className="sel" />}
+            {/* White POS Cash Register */}
+            <polygon points={`${x + 48},${y + 34} ${x + 68},${y + 24} ${x + 82},${y + 32} ${x + 62},${y + 42}`} fill="#F7F7F7" />
+            <polygon points={`${x + 48},${y + 34} ${x + 62},${y + 42} ${x + 62},${y + 54} ${x + 48},${y + 46}`} fill="#CFD6DC" />
+            <polygon points={`${x + 62},${y + 42} ${x + 82},${y + 32} ${x + 82},${y + 44} ${x + 62},${y + 54}`} fill="#B0B8C0" />
+            <circle cx={x + 36} cy={y + 24} r="44" fill="#fff0" />
+            {selected && <circle cx={x + 32} cy={y + 24} r="46" className="sel" />}
           </g>
         );
       })}
 
-      {/* Customer Queues lined up in front of the continuous counter */}
+      {/* Manager (Müdür) standing hands-on-hips at bottom-left end of counter */}
+      <g className="hot" onClick={() => setSel({ k: 'manager' })}>
+        <circle cx="315" cy="415" r="36" fill="#fff0" />
+        <ManagerCharacter x={315} y={415} scale={1.12} />
+        {isSel(sel, { k: 'manager' }) && <circle cx="315" cy="412" r="38" className="sel" />}
+      </g>
+
+      {/* Customer Queues in front of the 3 registers */}
       {[0, 1, 2].map(d =>
         r.customers
           .filter(c => c.desk === d)
           .slice(0, 6)
           .map((c, qi) => {
             const base = deskPos(d);
-            const cx = base.x + 114 + qi * 44;
-            const cy = base.y + 40 - qi * 10;
-            return <CustomerCharacter key={c.id} x={cx} y={cy} seed={c.seed} patience={c.patience} first={qi === 0} scale={0.9} />;
+            const cx = base.x + 108 + qi * 42;
+            const cy = base.y + 62 + qi * 20;
+            return <CustomerCharacter key={c.id} x={cx} y={cy} seed={c.seed} patience={c.patience} first={qi === 0} scale={0.92} />;
           })
       )}
 
       {r.coins.map(c => (
-        <text key={c.id} x={deskPos(c.desk).x + 36} y={deskPos(c.desk).y - 10} className="coin">
+        <text key={c.id} x={deskPos(c.desk).x + 64} y={deskPos(c.desk).y + 12} className="coin">
           +₺{c.amount}
         </text>
       ))}
-
-      <rect x="350" y="514" width="310" height="32" rx="16" fill="#fff8ec" stroke="#38221e" strokeWidth="2.5" opacity=".94" filter="url(#fAO)" />
-      <text x="505" y="535" className="label" fontSize="16">
-        Bekleyen: {r.customers.length} · Kaçırılan: {r.lostThisMonth}
-      </text>
-      {r.burgers === 0 && r.customers.length > 0 && (
-        <g filter="url(#fAO)">
-          <rect x="670" y="106" width="180" height="34" rx="17" fill="#ff5252" stroke="#38221e" strokeWidth="2.5" />
-          <text x="760" y="128" className="label" fontSize="17" style={{ fill: '#fff' }}>Burger bitti!</text>
-        </g>
-      )}
     </svg>
   );
 }

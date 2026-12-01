@@ -1,125 +1,155 @@
 import { isSel, type SceneProps } from './shared';
 import { CowSprite } from './art/Animals';
 import { FarmerCharacter } from './art/Characters';
-import { ArtDefs, IsoBox, VectorPatty } from './art/Sprites';
+import { VectorPatty } from './art/Sprites';
 
 export function FeedlotScene({ s, sel, setSel }: SceneProps) {
   const f = s.feedlot;
-  const healthy = f.cows - f.sickCows;
   const fill = Math.min(1, f.fodder / 400);
 
-  // Cows arranged cleanly inside the two diagonal isometric pens
   const cowPos = (i: number) => {
     const pen = i % 2;
     const idx = Math.floor(i / 2);
     return pen === 0
-      ? { x: 255 + idx * 52, y: 315 + idx * 23 }
-      : { x: 470 + idx * 52, y: 218 + idx * 23 };
+      ? { x: 255 + idx * 54, y: 315 + idx * 24 }
+      : { x: 465 + idx * 54, y: 215 + idx * 24 };
   };
 
   return (
     <svg className="scene" viewBox="0 0 1000 570">
-      <ArtDefs />
-      {/* Warm concrete/stone barn floor & cutaway walls matching McDonald's Videogame */}
-      <rect width="1000" height="570" fill="#cfc3ae" />
-      <polygon points="0,0 445,0 445,135 0,340" fill="#ece5d8" stroke="#38221e" strokeWidth="3" />
-      <polygon points="445,0 1000,0 1000,255 445,135" fill="#e2d8c5" stroke="#38221e" strokeWidth="3" />
-      <ellipse cx="300" cy="445" rx="54" ry="18" fill="#beb098" opacity=".55" />
-      <ellipse cx="705" cy="415" rx="68" ry="22" fill="#beb098" opacity=".55" />
+      {/* Full-bleed off-white cutaway walls & taupe concrete floor */}
+      <rect width="1000" height="570" fill="#B5AA92" />
+      <polygon points="0,0 440,0 440,130 0,320" fill="#EFEFEF" />
+      <polygon points="440,0 1000,0 1000,260 440,130" fill="#E3E3E3" />
+      <line x1="440" y1="0" x2="440" y2="130" stroke="#C8C8C8" strokeWidth="2.5" />
 
-      {/* Back Isometric Pen (Upper-Right) */}
+      {/* Subtle organic concrete floor blotches */}
+      <ellipse cx="265" cy="430" rx="52" ry="18" fill="#A49981" />
+      <ellipse cx="695" cy="425" rx="64" ry="22" fill="#A49981" />
+      <ellipse cx="470" cy="485" rx="45" ry="15" fill="#A49981" />
+
+      {/* Back Parallel Diagonal Pen */}
       <g>
-        <polygon points="395,212 475,175 875,362 795,399" fill="#bfb097" stroke="#38221e" strokeWidth="3" strokeLinejoin="round" />
-        <polygon points="395,212 795,399 784,412 384,225" fill="#ffd166" stroke="#38221e" strokeWidth="2.5" strokeLinejoin="round" />
-        {Array.from({ length: 8 }).map((_, i) => {
-          const px = 418 + i * 54;
-          const py = 202 + i * 25;
-          return <line key={i} x1={px} y1={py} x2={px} y2={py - 30} stroke="#7e8a96" strokeWidth="4.5" strokeLinecap="round" />;
+        <polygon points="392,205 478,168 880,356 794,394" fill="#8C826E" />
+        {/* Lumpy bright yellow hay trough */}
+        <path
+          d="M386,204 Q440,224 495,252 Q560,280 620,310 Q690,340 792,390 L780,406 Q680,356 610,326 Q545,296 485,268 Q430,240 376,220 Z"
+          fill="#E6D445"
+        />
+        {/* Metallic silver fence bars */}
+        {Array.from({ length: 9 }).map((_, i) => {
+          const px = 408 + i * 52;
+          const py = 198 + i * 24;
+          return <line key={i} x1={px} y1={py} x2={px} y2={py - 36} stroke="#9BA4AE" strokeWidth="4" strokeLinecap="round" />;
         })}
-        <line x1="418" y1="178" x2="796" y2="354" stroke="#7e8a96" strokeWidth="4" />
+        <line x1="408" y1="164" x2="824" y2="356" stroke="#858E96" strokeWidth="3.5" />
+        <line x1="408" y1="180" x2="824" y2="372" stroke="#9BA4AE" strokeWidth="2.5" />
       </g>
 
-      {/* Front Isometric Pen (Lower-Left) */}
+      {/* Front Parallel Diagonal Pen */}
       <g>
-        <polygon points="180,310 260,273 660,460 580,497" fill="#bfb097" stroke="#38221e" strokeWidth="3" strokeLinejoin="round" />
-        <polygon points="180,310 580,497 569,510 169,323" fill="#ffd166" stroke="#38221e" strokeWidth="2.5" strokeLinejoin="round" />
-        {Array.from({ length: 8 }).map((_, i) => {
-          const px = 203 + i * 54;
-          const py = 300 + i * 25;
-          return <line key={i} x1={px} y1={py} x2={px} y2={py - 30} stroke="#7e8a96" strokeWidth="4.5" strokeLinecap="round" />;
+        <polygon points="168,308 254,271 656,459 570,497" fill="#8C826E" />
+        <path
+          d="M162,307 Q216,327 271,355 Q336,383 396,413 Q466,443 568,493 L556,509 Q456,459 386,429 Q321,399 261,371 Q206,343 152,323 Z"
+          fill="#E6D445"
+        />
+        {Array.from({ length: 9 }).map((_, i) => {
+          const px = 184 + i * 52;
+          const py = 301 + i * 24;
+          return <line key={i} x1={px} y1={py} x2={px} y2={py - 36} stroke="#9BA4AE" strokeWidth="4" strokeLinecap="round" />;
         })}
-        <line x1="203" y1="276" x2="581" y2="452" stroke="#7e8a96" strokeWidth="4" />
+        <line x1="184" y1="267" x2="600" y2="459" stroke="#858E96" strokeWidth="3.5" />
+        <line x1="184" y1="283" x2="600" y2="475" stroke="#9BA4AE" strokeWidth="2.5" />
       </g>
 
-      {/* Big expressive Holstein Cows inside pens */}
+      {/* Big golden-brown cows inside pens */}
       {Array.from({ length: f.cows }).map((_, i) => {
         const p = cowPos(i);
-        return <CowSprite key={i} x={p.x} y={p.y} scale={0.86} sick={i < f.sickCows} flip={i % 2 === 1} />;
+        return <CowSprite key={i} x={p.x} y={p.y} scale={0.92} sick={i < f.sickCows} flip={i % 2 === 1} />;
       })}
-      {f.cows === 0 && (
-        <g>
-          <rect x="370" y="340" width="260" height="34" rx="17" fill="#fff8ec" stroke="#38221e" strokeWidth="2.5" opacity=".92" />
-          <text x="500" y="362" className="label" fontSize="16">Ahır boş… Çiftlikten mera kur!</text>
-        </g>
-      )}
 
-      {/* Yem-Matik Silo, Ribbed Pipes & Vitamin Vat (Left) */}
+      {/* Yem-Matik Silo, Ribbed Pipes & Glowing Pink Vitamin Cylinder (Left) */}
       <g className="hot" onClick={() => setSel({ k: 'silo' })}>
-        <path d="M135,285 Q175,305 205,318" fill="none" stroke="#d97757" strokeWidth="14" strokeLinecap="round" />
-        <path d="M165,245 Q265,215 395,215" fill="none" stroke="#d97757" strokeWidth="12" strokeLinecap="round" />
-        <IsoBox x={95} y={248} dx1={42} dy1={20} dx2={-42} dy2={20} h={40} top="#ff9f43" left="#e07a32" right="#c76424" strokeWidth={2.4} />
-        <rect x="64" y="88" width="62" height="174" rx="28" fill="#ff9f43" stroke="#38221e" strokeWidth="3" />
-        <ellipse cx="95" cy="92" rx="31" ry="12" fill="#ffb86c" stroke="#38221e" strokeWidth="2.5" />
-        <circle cx="95" cy="76" r="10" fill="#e63946" stroke="#38221e" strokeWidth="2.5" />
-        {/* Glass Fodder Window */}
-        <rect x="83" y="114" width="24" height="126" rx="12" fill="#38221e" />
-        <rect x="86" y={117 + 120 * (1 - fill)} width="18" height={120 * fill} rx="9" fill="#ffd166" />
-        {/* Translucent Vitamin Tank */}
-        <rect x="148" y="196" width="38" height="58" rx="16" fill="#e9f5ff" stroke="#38221e" strokeWidth="2.5" />
-        <rect x="152" y="218" width="30" height="32" rx="10" fill={f.useVitamins ? '#f15bb5' : '#cbd5e1'} />
-        <rect x="38" y="328" width="120" height="44" rx="12" fill="#fff8ec" stroke="#38221e" strokeWidth="2.2" opacity=".92" />
-        <text x="98" y="347" className="label" fontSize="15">Yem-Matik</text>
-        <text x="98" y="365" className="label" fontSize="14">{Math.round(f.fodder)} yem</text>
-        {isSel(sel, { k: 'silo' }) && <rect x="42" y="60" width="154" height="260" rx="28" className="sel" />}
+        {/* Ribbed orange pipes */}
+        <path d="M52,0 L95,55" stroke="#C45A16" strokeWidth="22" strokeLinecap="round" />
+        <path d="M135,55 L265,0" stroke="#D96B27" strokeWidth="20" strokeLinecap="round" />
+        <path d="M98,270 Q135,292 168,312" fill="none" stroke="#B85314" strokeWidth="18" strokeLinecap="round" />
+        <path d="M235,205 Q295,180 392,202" fill="none" stroke="#B85314" strokeWidth="14" strokeLinecap="round" />
+        <path d="M235,205 Q295,180 392,202" fill="none" stroke="#D96B27" strokeWidth="14" strokeDasharray="4 6" strokeLinecap="round" />
+
+        {/* Silo pedestal */}
+        <polygon points="52,238 110,210 168,238 110,266" fill="#F28530" />
+        <polygon points="52,238 110,266 110,298 52,270" fill="#D96B27" />
+        <polygon points="168,238 110,266 110,298 168,270" fill="#B85314" />
+
+        {/* Tapered orange cylindrical silo */}
+        <path d="M72,72 C72,42 148,42 148,72 L144,218 C144,242 76,242 76,218 Z" fill="#E87424" />
+        <path d="M110,50 C134,50 148,60 148,72 L144,218 C144,232 128,238 110,238 Z" fill="#D1621B" />
+        <ellipse cx="110" cy="48" rx="14" ry="12" fill="#B81D24" />
+
+        {/* Recessed bevelled fodder level window */}
+        <rect x="114" y="88" width="18" height="122" rx="9" fill="#524A42" />
+        <rect x="117" y={91 + 116 * (1 - fill)} width="12" height={116 * fill} rx="6" fill="#E6D445" />
+
+        {/* Pink/Magenta Glass Vitamin Cylinder */}
+        <polygon points="196,204 226,188 256,204 226,220" fill="#F28530" />
+        <polygon points="196,204 226,220 226,244 196,228" fill="#D96B27" />
+        <polygon points="256,204 226,220 226,244 256,228" fill="#B85314" />
+        <rect x="206" y="138" width="40" height="68" rx="20" fill="#E6EEF5" opacity="0.88" />
+        <rect x="208" y="158" width="36" height="46" rx="14" fill={f.useVitamins ? '#E048B8' : '#D880C8'} opacity={f.useVitamins ? 0.95 : 0.72} />
+        <rect x="212" y="146" width="6" height="52" rx="3" fill="#FFF" opacity="0.55" />
+
+        {isSel(sel, { k: 'silo' }) && (
+          <rect x="46" y="34" width="218" height="270" rx="24" fill="#9AE8FF" fillOpacity="0.18" stroke="#9AE8FF" strokeWidth="3.5" />
+        )}
       </g>
 
-      {/* Köfte-Matik Processor & Conveyor (Upper-Right) */}
+      {/* Köfte-Matik Processor, Accordion Bellows & Long Slatted Conveyor (Upper-Right) */}
       <g className="hot" onClick={() => setSel({ k: 'machine' })}>
-        <polygon points="560,78 995,274 995,326 560,130" fill="#d5c9b8" stroke="#38221e" strokeWidth="2.5" />
-        <IsoBox x={645} y={38} dx1={95} dy1={45} dx2={-48} dy2={24} h={65} top="#ff9f43" left="#e07a32" right="#c76424" strokeWidth={2.6} />
-        <circle cx="628" cy="110" r="21" fill="#ffd166" stroke="#38221e" strokeWidth="2.5" className={s.speed > 0 ? 'wobble' : ''} />
-        <circle cx="628" cy="110" r="7" fill="#38221e" />
-        <polygon points="710,93 775,123 755,163 690,133" fill="#7c4228" stroke="#38221e" strokeWidth="2.5" />
-        {s.speed > 0 && f.cows > 0 && (
-          <g className="steam">
-            <circle cx="660" cy="28" r="10" fill="#fff8ec" opacity=".85" />
-            <circle cx="674" cy="20" r="13" fill="#fff8ec" opacity=".85" />
-          </g>
-        )}
-        <polygon points="755,146 995,258 950,283 710,171" fill="#6b4226" stroke="#38221e" strokeWidth="3" />
-        <polygon points="755,146 995,258 995,272 755,160" fill="#38221e" />
+        {/* Stepped concrete platform */}
+        <polygon points="480,55 995,295 995,350 480,110" fill="#DCDCDC" />
+        <polygon points="480,110 995,350 995,365 480,125" fill="#BEBEBE" />
+
+        {/* Orange processor block */}
+        <polygon points="590,10 685,0 740,26 740,108 665,146 590,110" fill="#E87424" />
+        <polygon points="590,26 665,64 665,146 590,110" fill="#D1621B" />
+        <polygon points="665,64 740,26 740,108 665,146" fill="#B85314" />
+        {/* Pulley wheel */}
+        <ellipse cx="622" cy="96" rx="18" ry="22" fill="#8C4319" className={s.speed > 0 ? 'wobble' : ''} />
+        <ellipse cx="622" cy="96" rx="8" ry="10" fill="#D96B27" />
+
+        {/* Segmented dark-brown rubber accordion bellows */}
+        {[0, 1, 2, 3].map(k => (
+          <polygon
+            key={k}
+            points={`${688 + k * 14},${82 + k * 7} ${710 + k * 14},${70 + k * 7} ${710 + k * 14},${112 + k * 7} ${688 + k * 14},${124 + k * 7}`}
+            fill={k % 2 === 0 ? '#5C3118' : '#784222'}
+          />
+        ))}
+        {/* Square orange output chute */}
+        <polygon points="738,94 785,116 785,168 738,146" fill="#E87424" />
+        <polygon points="748,108 775,120 775,154 748,142" fill="#4A2612" />
+
+        {/* Long slatted diagonal conveyor belt */}
+        <polygon points="760,152 1000,264 955,294 715,182" fill="#733D1E" />
+        <polygon points="715,182 955,294 955,308 715,196" fill="#4F2812" />
         {[0, 1, 2].map(k => (
           <g key={k} className={s.speed > 0 && f.cows > 0 ? 'belt' : ''}>
-            <VectorPatty x={785 + k * 65} y={173 + k * 30} scale={0.85} />
+            <VectorPatty x={795 + k * 66} y={182 + k * 31} scale={0.85} />
           </g>
         ))}
-        <rect x="765" y="96" width="150" height="44" rx="12" fill="#fff8ec" stroke="#38221e" strokeWidth="2.2" opacity=".92" />
-        <text x="840" y="115" className="label" fontSize="15">Köfte-Matik</text>
-        <text x="840" y="133" className="label" fontSize="14">{f.pattiesTotal} köfte</text>
-        {isSel(sel, { k: 'machine' }) && <rect x="580" y="25" width="400" height="255" rx="22" className="sel" />}
+
+        {isSel(sel, { k: 'machine' }) && (
+          <polygon points="575,5 990,198 955,315 575,135" fill="#9AE8FF" fillOpacity="0.18" stroke="#9AE8FF" strokeWidth="3.5" />
+        )}
       </g>
 
-      {/* Center Supervisor Farmer */}
+      {/* Center Walkway Farmer */}
       <g className="hot" onClick={() => setSel({ k: 'farmer' })}>
-        <circle cx="430" cy="240" r="38" fill="#fff0" />
-        <FarmerCharacter x={430} y={240} alert={f.sickCows > 0} scale={1.1} />
-        {isSel(sel, { k: 'farmer' }) && <circle cx="430" cy="236" r="42" className="sel" />}
+        <circle cx="595" cy="245" r="38" fill="#fff0" />
+        <FarmerCharacter x={595} y={245} alert={f.sickCows > 0} scale={1.12} />
+        {isSel(sel, { k: 'farmer' }) && <circle cx="595" cy="242" r="40" className="sel" />}
       </g>
-
-      <rect x="330" y="516" width="380" height="32" rx="16" fill="#fff8ec" stroke="#38221e" strokeWidth="2.5" opacity=".94" filter="url(#fAO)" />
-      <text x="520" y="537" className="label" fontSize="16">
-        Sağlıklı: {healthy} · Hasta: {f.sickCows} · Kapasite: {f.capacity}
-      </text>
     </svg>
   );
 }

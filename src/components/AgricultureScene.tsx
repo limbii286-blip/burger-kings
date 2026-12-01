@@ -1,163 +1,198 @@
 import type { FarmTile } from '../game/types';
 import { isSel, type SceneProps } from './shared';
 import { CowSprite, TractorSprite } from './art/Animals';
-import {
-  ArtDefs,
-  VectorPineCluster,
-  VectorVillageHouse,
-  VectorVillageHut,
-  VectorWildflowerPark,
-} from './art/Sprites';
 
-// Large heroic tiles (W=196, H=98) filling the valley like McDonald's Videogame
-const W = 196, H = 98;
-const cx = (t: FarmTile) => 565 + (t.col - t.row) * (W / 2);
-const cy = (t: FarmTile) => 112 + (t.col + t.row) * (H / 2);
+const W = 194, H = 97;
+const cx = (t: FarmTile) => 430 + (t.col - t.row) * (W / 2);
+const cy = (t: FarmTile) => 122 + (t.col + t.row) * (H / 2);
 const diamond = (x: number, y: number, k = 1) =>
   `${x},${y - (H / 2) * k} ${x + (W / 2) * k},${y} ${x},${y + (H / 2) * k} ${x - (W / 2) * k},${y}`;
 
-const FILL: Record<string, string> = {
-  empty: 'url(#gMeadowTile)',
-  soy: 'url(#gSoyTile)',
-  pasture: 'url(#gPastureTile)',
-  forest: '#5cb54b',
-  park: '#a8e46f',
-  village_locked: '#e5cc90',
-  barren: '#d9b583',
-};
+/** Dense lineless rainforest canopy cluster matching McDonald's Videogame */
+const RainforestCluster = ({ x, y, s = 1 }: { x: number; y: number; s?: number }) => (
+  <g transform={`translate(${x},${y}) scale(${s})`}>
+    {/* Vertical trunks */}
+    <rect x="-26" y="-8" width="6" height="24" fill="#6E5233" />
+    <rect x="-6" y="-12" width="7" height="28" fill="#5C4226" />
+    <rect x="16" y="-6" width="6" height="22" fill="#6E5233" />
+    {/* Layered olive-green canopy */}
+    <circle cx="-22" cy="-16" r="18" fill="#4E732D" />
+    <circle cx="18" cy="-14" r="17" fill="#486B2B" />
+    <circle cx="0" cy="-24" r="21" fill="#5F8737" />
+    <circle cx="-14" cy="-26" r="14" fill="#6B943F" />
+    <circle cx="12" cy="-26" r="13" fill="#78A144" />
+  </g>
+);
+
+/** Stilted thatched-roof hut matching original indigenous village */
+const StiltedHut = ({ x, y }: { x: number; y: number }) => (
+  <g transform={`translate(${x},${y})`}>
+    <ellipse cx="0" cy="14" rx="22" ry="8" fill="#6E6544" opacity="0.55" />
+    {/* Wooden stilts */}
+    <rect x="-12" y="2" width="3.5" height="12" fill="#6B4C2A" />
+    <rect x="8.5" y="2" width="3.5" height="12" fill="#6B4C2A" />
+    <rect x="-14" y="-1" width="28" height="4" fill="#8B6339" />
+    {/* Walls */}
+    <rect x="-11" y="-10" width="22" height="10" fill="#7D5E3C" />
+    {/* Conical thatched roof */}
+    <polygon points="0,-28 -22,-8 22,-8" fill="#C9BC82" />
+    <polygon points="0,-28 0,-8 22,-8" fill="#B2A56B" />
+    <line x1="0" y1="-28" x2="-10" y2="-8" stroke="#A0935A" strokeWidth="1.2" />
+    <line x1="0" y1="-28" x2="10" y2="-8" stroke="#94874E" strokeWidth="1.2" />
+  </g>
+);
 
 export function AgricultureScene({ s, sel, setSel }: SceneProps) {
   const tiles = [...s.tiles].sort((a, b) => a.row + a.col - (b.row + b.col));
+
   return (
     <svg className="scene" viewBox="0 0 1000 570">
-      <ArtDefs />
-      <defs>
-        <linearGradient id="sky3d" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#8ed6ff" />
-          <stop offset="100%" stopColor="#d9f4ff" />
-        </linearGradient>
-        <linearGradient id="valley3d" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#aee574" />
-          <stop offset="55%" stopColor="#89cb54" />
-          <stop offset="100%" stopColor="#6ab040" />
-        </linearGradient>
-        <linearGradient id="sea3d" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#72d6ff" />
-          <stop offset="100%" stopColor="#268fd6" />
-        </linearGradient>
-        <linearGradient id="gMeadowTile" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#a9e572" />
-          <stop offset="100%" stopColor="#86c953" />
-        </linearGradient>
-        <linearGradient id="gSoyTile" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#9c6638" />
-          <stop offset="100%" stopColor="#704321" />
-        </linearGradient>
-        <linearGradient id="gPastureTile" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#93df64" />
-          <stop offset="100%" stopColor="#6bc245" />
-        </linearGradient>
-      </defs>
+      {/* Full-bleed continuous sunlit meadow */}
+      <rect width="1000" height="570" fill="#85B84E" />
+      {/* Subtle organic meadow patches */}
+      <ellipse cx="520" cy="370" rx="140" ry="52" fill="#7BAE46" />
+      <ellipse cx="360" cy="440" rx="110" ry="38" fill="#90C258" />
+      <ellipse cx="670" cy="420" rx="95" ry="34" fill="#7BAE46" />
 
-      <rect width="1000" height="570" fill="url(#valley3d)" />
-      <path d="M0,62 Q260,12 540,56 T1000,38 V0 H0 Z" fill="url(#sky3d)" />
-      <path d="M0,60 Q190,22 390,62 T840,46 L1000,68 V96 H0 Z" fill="#7ec252" opacity=".6" />
-
-      {/* Dirt road connecting Yeşilköy to grid */}
-      <path d="M165,135 Q235,175 280,218" fill="none" stroke="#e8cf96" strokeWidth="26" strokeLinecap="round" />
-
-      {/* Bottom-right sandy beach & sea */}
-      <path d="M775,570 Q865,470 1000,385 V570 Z" fill="#f7e3a8" stroke="#d4b56a" strokeWidth="4" />
-      <path d="M830,570 Q908,492 1000,425 V570 Z" fill="url(#sea3d)" />
-      <path d="M852,554 Q920,492 994,445" fill="none" stroke="#fff8ec" strokeWidth="4" strokeLinecap="round" opacity=".78" />
-
-      <VectorPineCluster x={72} y={325} scale={1.05} />
-      <VectorPineCluster x={935} y={195} scale={1.0} />
-
-      {/* Yeşilköy Town (compact in upper-left) */}
-      <g className="hot" onClick={() => setSel({ k: 'town' })} filter="url(#fAO)">
-        <polygon points="28,84 126,134 126,146 28,96" fill="#bfa36f" stroke="#4a2c2a" strokeWidth="2.5" strokeLinejoin="round" />
-        <polygon points="224,84 126,134 126,146 224,96" fill="#9c804e" stroke="#4a2c2a" strokeWidth="2.5" strokeLinejoin="round" />
-        <polygon points="126,34 224,84 126,134 28,84" fill="#efe0ba" stroke="#4a2c2a" strokeWidth="3" strokeLinejoin="round" />
-        <VectorVillageHouse x={125} y={58} roof="#e63946" scale={0.85} />
-        <VectorVillageHouse x={84} y={84} roof="#ff9f43" scale={0.8} />
-        <VectorVillageHouse x={166} y={85} roof="#3a8dde" scale={0.8} />
-        <rect x="66" y="128" width="120" height="26" rx="13" fill="#fff8ec" stroke="#4a2c2a" strokeWidth="2.5" />
-        <text x="126" y="146" className="label" fontSize="16">Yeşilköy</text>
-        {isSel(sel, { k: 'town' }) && <polygon points="126,30 229,84 126,138 23,84" className="sel" />}
+      {/* Dense upper-right rainforest border */}
+      <g pointerEvents="none">
+        <polygon points="220,0 1000,0 1000,360 790,260" fill="#5D8436" />
+        {[
+          [280, 26], [350, 20], [420, 32], [490, 18], [560, 28], [630, 16], [700, 30], [770, 20], [840, 28], [910, 18], [970, 32],
+          [380, 62], [460, 56], [535, 68], [610, 54], [685, 66], [760, 58], [835, 70], [910, 56], [975, 72],
+          [510, 102], [590, 96], [670, 108], [750, 100], [825, 114], [900, 102], [965, 116],
+          [680, 148], [760, 145], [840, 156], [920, 148], [975, 162],
+          [820, 205], [895, 198], [965, 212], [875, 258], [950, 255], [935, 310],
+        ].map(([tx, ty], idx) => (
+          <RainforestCluster key={idx} x={tx} y={ty} s={0.9 + (idx % 3) * 0.12} />
+        ))}
       </g>
 
-      {/* 3D Extruded Earth Cliff under front-most grid edges */}
-      <polygon points="173,259 565,455 565,477 173,281" fill="#9c7344" stroke="#4a2c2a" strokeWidth="2.5" strokeLinejoin="round" />
-      <polygon points="957,259 565,455 565,477 957,281" fill="#75522d" stroke="#4a2c2a" strokeWidth="2.5" strokeLinejoin="round" />
+      {/* Bottom-right sweeping sand beach & blue ocean */}
+      <path d="M680,570 Q810,455 1000,365 V570 Z" fill="#F2E09C" />
+      <path d="M750,570 Q860,478 1000,404 V570 Z" fill="#FFFDF5" />
+      <path d="M775,570 Q875,490 1000,420 V570 Z" fill="#4B8EC2" />
 
-      {/* Large 4x4 Seamless Isometric Grid */}
+      {/* Upper-Left Colonial Town: Yeşilköy */}
+      <g className="hot" onClick={() => setSel({ k: 'town' })}>
+        <polygon points="0,0 245,0 245,65 110,165 0,220" fill="#BFC2C4" />
+        {/* Colonial houses */}
+        <g transform="translate(155,20)">
+          <polygon points="-32,12 18,-12 42,2 -8,26" fill="#C46A34" />
+          <polygon points="-8,26 42,2 42,26 -8,50" fill="#F7F0DC" />
+          <polygon points="-32,12 -8,26 -8,50 -32,36" fill="#E3D9C1" />
+          <rect x="4" y="24" width="6" height="10" rx="3" fill="#4C566A" />
+          <rect x="18" y="17" width="6" height="10" rx="3" fill="#4C566A" />
+        </g>
+        {/* Twin-tower colonial church */}
+        <g transform="translate(65,68)">
+          {/* Left tower */}
+          <rect x="-26" y="-42" width="20" height="72" fill="#A6C8E0" />
+          <rect x="-6" y="-42" width="12" height="72" fill="#F7F0DC" />
+          <ellipse cx="-16" cy="-44" rx="9" ry="8" fill="#E8D89E" />
+          {/* Right tower */}
+          <rect x="10" y="-28" width="20" height="74" fill="#A6C8E0" />
+          <rect x="30" y="-28" width="12" height="74" fill="#F7F0DC" />
+          <ellipse cx="20" cy="-30" rx="9" ry="8" fill="#E8D89E" />
+          {/* Nave */}
+          <polygon points="-14,14 24,34 24,62 -14,42" fill="#E3D9C1" />
+          <polygon points="24,34 52,20 52,48 24,62" fill="#F7F0DC" />
+          <polygon points="24,34 52,20 34,6 6,20" fill="#C46A34" />
+          <rect x="4" y="34" width="8" height="15" rx="4" fill="#4C566A" />
+        </g>
+        {isSel(sel, { k: 'town' }) && (
+          <polygon points="4,4 240,4 110,162 4,214" fill="#9AE8FF" fillOpacity="0.28" stroke="#9AE8FF" strokeWidth="3.5" />
+        )}
+      </g>
+
+      {/* 4x4 Seamless Isometric Farm Grid */}
       {tiles.map(t => {
         const x = cx(t), y = cy(t);
         const selected = isSel(sel, { k: 'tile', id: t.id });
         return (
           <g key={t.id} className="hot" onClick={() => setSel({ k: 'tile', id: t.id })}>
-            <polygon
-              points={diamond(x, y)}
-              fill={FILL[t.kind]}
-              stroke="#4a2c2a"
-              strokeOpacity="0.8"
-              strokeWidth="2.4"
-              strokeLinejoin="round"
-            />
             {t.kind === 'empty' && (
-              <g stroke="#5b9c38" strokeWidth="2.2" strokeLinecap="round" fill="none" opacity=".75">
-                <path d={`M${x - 24},${y + 4} l-3,-7 m3,7 l2,-8 m-2,8 l5,-5`} />
-                <path d={`M${x + 20},${y - 6} l-3,-6 m3,6 l3,-7`} />
-              </g>
+              <polygon points={diamond(x, y)} fill="#85B84E" fillOpacity="0.01" />
             )}
             {t.kind === 'soy' && (
               <g>
-                {[-18, -6, 6, 18].map(o => (
-                  <line key={o} x1={x - 52 + o * 0.6} y1={y + o * 0.6 - 8} x2={x + 42 + o * 0.6} y2={y + o * 0.6 + 18} stroke="#522c14" strokeWidth="4.5" strokeLinecap="round" />
+                <polygon points={diamond(x, y, 0.96)} fill="#6D632B" />
+                {[-26, -13, 0, 13, 26].map(o => (
+                  <path
+                    key={o}
+                    d={`M${x - 62 + o * 0.55},${y + o * 0.55 - 12} Q${x + o * 0.2},${y + o * 0.55 + 4} ${x + 56 + o * 0.55},${y + o * 0.55 + 16}`}
+                    fill="none"
+                    stroke="#584F20"
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                  />
                 ))}
-                {[
-                  { dx: -24, dy: -2 },
-                  { dx: 4, dy: 8 },
-                  { dx: -6, dy: -14 },
-                  { dx: 24, dy: -2 },
-                  { dx: -16, dy: 12 },
-                ].map((sp, idx) => (
-                  <g key={idx} transform={`translate(${x + sp.dx},${y + sp.dy}) scale(1.15)`}>
-                    <ellipse cx="-4" cy="-3" rx="5" ry="2.6" fill={t.gmo ? '#a8f060' : '#6ab04c'} stroke="#4a2c2a" strokeWidth="1.2" transform="rotate(-20 -4 -3)" />
-                    <ellipse cx="4" cy="-3" rx="5" ry="2.6" fill={t.gmo ? '#ffd166' : '#8be05a'} stroke="#4a2c2a" strokeWidth="1.2" transform="rotate(20 4 -3)" />
+                {[[-24, -4], [8, 8], [-4, -14], [26, -2], [-18, 12]].map(([dx, dy], idx) => (
+                  <g key={idx} transform={`translate(${x + dx},${y + dy})`}>
+                    <ellipse cx="-4" cy="-2" rx="5.5" ry="2.6" fill={t.gmo ? '#C4F042' : '#7AB844'} transform="rotate(-18 -4 -2)" />
+                    <ellipse cx="4" cy="-2" rx="5.5" ry="2.6" fill={t.gmo ? '#FFE066' : '#93D156'} transform="rotate(18 4 -2)" />
                   </g>
                 ))}
-                <TractorSprite x={x + 28} y={y - 14} scale={0.88} />
+                <TractorSprite x={x + 28} y={y - 12} scale={0.85} />
               </g>
             )}
             {t.kind === 'pasture' && (
               <g>
-                <polyline points={`${x - 82},${y} ${x},${y - 41} ${x + 82},${y}`} fill="none" stroke="#8b5a2b" strokeWidth="4" strokeLinejoin="round" />
+                <polygon points={diamond(x, y, 0.96)} fill="#7FB548" />
+                <polyline points={`${x - 76},${y} ${x},${y - 38} ${x + 76},${y}`} fill="none" stroke="#8C673E" strokeWidth="3" strokeLinejoin="round" />
                 {Array.from({ length: t.density }).map((_, i) => {
                   const ox = t.density === 1 ? 0 : t.density === 2 ? (i === 0 ? -24 : 24) : (i - 1) * 28;
                   const oy = t.density === 3 && i === 1 ? -10 : 2;
-                  return <CowSprite key={i} x={x + ox} y={y + oy} scale={0.78} flip={i % 2 === 1} />;
+                  return <CowSprite key={i} x={x + ox} y={y + oy} scale={0.82} flip={i % 2 === 1} />;
                 })}
               </g>
             )}
-            {t.kind === 'forest' && <VectorPineCluster x={x} y={y - 6} scale={1.15} />}
-            {t.kind === 'park' && <VectorWildflowerPark x={x} y={y} />}
-            {t.kind === 'village_locked' && <VectorVillageHut x={x} y={y - 2} />}
-            {t.kind === 'barren' && (
-              <g stroke="#9e7a4d" strokeWidth="2.2" strokeLinecap="round" fill="none">
-                <path d={`M${x - 28},${y - 6} l18,8 l14,-6`} />
-                <path d={`M${x - 10},${y + 10} l20,-6 l12,8`} />
-                <path d={`M${x + 8},${y - 14} v-14 m0,6 l-6,-5 m6,2 l7,-5`} stroke="#7c5b37" />
+            {t.kind === 'forest' && (
+              <g>
+                <polygon points={diamond(x, y)} fill="#73A341" fillOpacity="0.45" />
+                <RainforestCluster x={x - 18} y={y + 2} s={0.9} />
+                <RainforestCluster x={x + 20} y={y - 4} s={0.95} />
               </g>
             )}
+            {t.kind === 'park' && (
+              <g>
+                <polygon points={diamond(x, y)} fill="#7EB248" fillOpacity="0.4" />
+                <StiltedHut x={x - 16} y={y + 4} />
+                <StiltedHut x={x + 22} y={y - 8} />
+              </g>
+            )}
+            {t.kind === 'village_locked' && (
+              <g>
+                <polygon points={diamond(x, y, 0.96)} fill="#6D632B" />
+                {[-26, -13, 0, 13, 26].map(o => (
+                  <path
+                    key={o}
+                    d={`M${x - 62 + o * 0.55},${y + o * 0.55 - 12} Q${x + o * 0.2},${y + o * 0.55 + 4} ${x + 56 + o * 0.55},${y + o * 0.55 + 16}`}
+                    fill="none"
+                    stroke="#584F20"
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                  />
+                ))}
+              </g>
+            )}
+            {t.kind === 'barren' && (
+              <g>
+                <polygon points={diamond(x, y, 0.96)} fill="#C8B07A" />
+                <path d={`M${x - 24},${y - 4} l16,7 l12,-5 M${x - 8},${y + 10} l18,-6 l10,7`} fill="none" stroke="#9C8350" strokeWidth="2" strokeLinecap="round" />
+              </g>
+            )}
+
             {(t.kind === 'soy' || t.kind === 'pasture') && (
               <g>
-                <rect x={x - 32} y={y + 22} width="64" height="8" rx="4" fill="#0004" />
-                <rect x={x - 32} y={y + 22} width={Math.max(4, (64 * t.fertility) / 100)} height="8" rx="4" fill={t.fertility < 30 ? '#ff5252' : '#55d645'} />
+                <rect x={x - 30} y={y + 23} width="60" height="6" rx="3" fill="#0004" />
+                <rect x={x - 30} y={y + 23} width={Math.max(4, (60 * t.fertility) / 100)} height="6" rx="3" fill={t.fertility < 30 ? '#FF5252' : '#7CE843'} />
               </g>
             )}
-            {selected && <polygon points={diamond(x, y, 0.94)} className="sel" />}
+
+            {selected && (
+              <polygon points={diamond(x, y, 0.97)} fill="#9AE8FF" fillOpacity="0.28" stroke="#9AE8FF" strokeWidth="3.5" />
+            )}
           </g>
         );
       })}

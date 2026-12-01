@@ -1,101 +1,136 @@
 import { isSel, type SceneProps } from './shared';
-import { CreativeCharacter, ExecutiveCharacter, PRCharacter } from './art/Characters';
-import { ArtDefs, IsoBox, VectorBurger } from './art/Sprites';
+import { BoardExecutive, MarketingCreative, PROfficer } from './art/Characters';
 
 export function HeadquartersScene({ s, sel, setSel }: SceneProps) {
   const last = s.history[s.history.length - 1];
   const up = !last || last.net >= 0;
-  const hasCampaign = Object.values(s.hq.campaigns).filter(Boolean).length;
-  const hasPr = Object.values(s.hq.pr).filter(Boolean).length;
 
   return (
     <svg className="scene" viewBox="0 0 1000 570">
-      <ArtDefs />
-      {/* Bold slate corporate floor background (no Barbie pink/lavender!) */}
-      <rect width="1000" height="570" fill="#d8dee9" />
+      <defs>
+        <pattern id="boardFloor" width="44" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(26.5)">
+          <rect width="44" height="22" fill="#C9A6A1" />
+          <rect width="22" height="11" fill="#BD9792" />
+          <rect x="22" y="11" width="22" height="11" fill="#BD9792" />
+        </pattern>
+        <pattern id="mktFloor" width="44" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(26.5)">
+          <rect width="44" height="22" fill="#9AA9B8" />
+          <rect width="22" height="11" fill="#8F9EAE" />
+          <rect x="22" y="11" width="22" height="11" fill="#8F9EAE" />
+        </pattern>
+        <pattern id="prFloor" width="44" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(26.5)">
+          <rect width="44" height="22" fill="#C3CDC4" />
+          <rect width="22" height="11" fill="#B6C2B7" />
+          <rect x="22" y="11" width="22" height="11" fill="#B6C2B7" />
+        </pattern>
+      </defs>
 
-      {/* 1. Yönetim Kurulu (Upper-Left: Warm Slate & Mahogany Boardroom) */}
-      <g className="hot" onClick={() => setSel({ k: 'room', room: 'board' })} filter="url(#fAO)">
-        <rect x="38" y="34" width="510" height="240" rx="14" fill="#e8ecf2" stroke="#38221e" strokeWidth="3.5" />
-        <rect x="38" y="34" width="510" height="58" rx="12" fill="#4c566a" stroke="#38221e" strokeWidth="3" />
-        {/* Wall Projector Screen */}
-        <rect x="330" y="48" width="196" height="112" rx="8" fill="#1d3557" stroke="#38221e" strokeWidth="3" />
-        <polyline
-          points="348,140 396,110 440,122 498,72"
-          fill="none"
-          stroke={up ? '#4cd137' : '#ff5252'}
-          strokeWidth="6"
-          strokeLinecap="round"
-          transform={up ? '' : 'translate(0,218) scale(1,-1)'}
-        />
-        <text x="428" y="150" className="label" fontSize="14" style={{ fill: '#fff' }}>
-          {up ? 'Kâr Yükseliyor' : 'Zarar Var'}
-        </text>
-        {/* Execs & Mahogany Table */}
-        <ExecutiveCharacter x={125} y={132} shirt="#2b2d42" hair="#d4a373" glasses scale={0.9} />
-        <ExecutiveCharacter x={225} y={132} shirt="#355c7d" hair="#4a2c2a" scale={0.9} />
-        <ellipse cx="180" cy="182" rx="108" ry="38" fill="#6b3e26" stroke="#38221e" strokeWidth="3.5" />
-        <ellipse cx="180" cy="176" rx="104" ry="34" fill="#8d5524" />
-        <ExecutiveCharacter x={132} y={208} shirt="#2b2d42" hair="#2b2d42" scale={0.9} />
-        <ExecutiveCharacter x={232} y={208} shirt="#4c566a" hair="#bc6c25" glasses scale={0.9} />
-        {/* Potted plant */}
-        <polygon points="60,92 84,92 80,114 64,114" fill="#b35c3e" stroke="#38221e" strokeWidth="2" />
-        <circle cx="72" cy="80" r="14" fill="url(#gLeaf3d)" stroke="#38221e" strokeWidth="2" />
-        <rect x="195" y="248" width="190" height="24" rx="12" fill="#2b2d42" stroke="#ffd166" strokeWidth="2" />
-        <text x="290" y="264" className="label" fontSize="14" style={{ fill: '#ffd166' }}>Yönetim Kurulu</text>
+      {/* Exterior green lawn at top-right */}
+      <rect width="1000" height="570" fill="#76A83E" />
+
+      {/* 1. Yönetim Kurulu (Top-Center Dusty-Rose Checkered Boardroom) */}
+      <g className="hot" onClick={() => setSel({ k: 'room', room: 'board' })}>
+        <polygon points="100,122 395,-26 882,216 588,364" fill="url(#boardFloor)" />
+        {/* Thick cutaway isometric back walls */}
+        <polygon points="100,48 395,-98 395,-26 100,122" fill="#EFEFEF" />
+        <polygon points="395,-98 882,144 882,216 395,-26" fill="#DEDEDE" />
+
+        {/* White tripod projector screen with bold green UP / red DOWN arrow */}
+        <g>
+          <line x1="275" y1="82" x2="262" y2="115" stroke="#7A7E82" strokeWidth="3" />
+          <line x1="275" y1="82" x2="288" y2="115" stroke="#7A7E82" strokeWidth="3" />
+          <polygon points="240,12 314,-24 314,52 240,88" fill="#FFFFFF" stroke="#8C9096" strokeWidth="2.5" />
+          <g transform="translate(277,32)">
+            {up ? (
+              <polygon points="0,-18 14,-2 6,-2 6,16 -6,16 -6,-2 -14,-2" fill="#4CD137" />
+            ) : (
+              <polygon points="0,18 14,2 6,2 6,-16 -6,-16 -6,2 -14,2" fill="#E63946" />
+            )}
+          </g>
+        </g>
+
+        {/* Standing CEO Presenter */}
+        <BoardExecutive x={352} y={48} hair="#6E7278" sitting={false} scale={0.95} />
+
+        {/* Long Walnut Conference Table & Seated Execs */}
+        <BoardExecutive x={448} y={66} hair="#9C9EA2" scale={0.9} />
+        <BoardExecutive x={512} y={98} hair="#D4A373" hairStyle="bald" scale={0.9} />
+        <BoardExecutive x={576} y={130} hair="#1A1412" scale={0.9} />
+        <BoardExecutive x={640} y={162} hair="#8D5524" scale={0.9} />
+
+        <polygon points="355,100 412,72 672,202 615,230" fill="#7C4A22" />
+        <polygon points="355,100 615,230 615,244 355,114" fill="#593215" />
+
+        <BoardExecutive x={422} y={136} hair="#9C9EA2" hairStyle="bald" scale={0.92} />
+        <BoardExecutive x={486} y={168} hair="#6B3E26" scale={0.92} />
+        <BoardExecutive x={550} y={200} hair="#C4C4C4" scale={0.92} />
+
         {isSel(sel, { k: 'room', room: 'board' }) && (
-          <rect x="34" y="30" width="518" height="248" rx="16" className="sel" />
+          <polygon points="104,122 395,-22 876,216 588,360" fill="#9AE8FF" fillOpacity="0.22" stroke="#9AE8FF" strokeWidth="3.5" />
         )}
       </g>
 
-      {/* 2. Pazarlama Stüdyosu (Bottom-Center-Left: Bold Fast-Food Crimson & Amber Agency) */}
-      <g className="hot" onClick={() => setSel({ k: 'room', room: 'marketing' })} filter="url(#fAO)">
-        <rect x="275" y="294" width="335" height="192" rx="16" fill="#fbe2c4" stroke="#38221e" strokeWidth="3.5" />
-        <rect x="275" y="294" width="335" height="46" rx="14" fill="#d62828" stroke="#38221e" strokeWidth="3" />
-        {/* Framed Ad Storyboard Poster */}
-        <rect x="298" y="302" width="46" height="32" rx="4" fill="#fff8ec" stroke="#38221e" strokeWidth="2" />
-        <VectorBurger x={321} y={319} scale={0.7} />
-        <IsoBox x={345} y={392} dx1={42} dy1={20} dx2={-32} dy2={16} h={22} top="url(#gGold3d)" left="#f4a261" right="#d9823b" strokeWidth={2} />
-        <CreativeCharacter x={435} y={388} scale={0.94} />
-        {/* Broadcast Monitor */}
-        <rect x="500" y="366" width="68" height="48" rx="6" fill="#2b2d42" stroke="#38221e" strokeWidth="2.5" />
-        <rect x="507" y="373" width="54" height="34" rx="3" fill="#ffd166" stroke="#38221e" strokeWidth="1.5" />
-        <VectorBurger x={534} y={390} scale={0.65} />
-        <text x="455" y="324" className="label" fontSize="15" style={{ fill: '#ffd166' }}>
-          Pazarlama · {hasCampaign} aktif
-        </text>
-        <text x="442" y="472" className="label" fontSize="18">Reklam Ajansı</text>
+      {/* 2. Pazarlama Stüdyosu (Middle-Left Blue-Grey Creative Floor) */}
+      <g className="hot" onClick={() => setSel({ k: 'room', room: 'marketing' })}>
+        <polygon points="0,175 100,122 588,364 335,495 0,328" fill="url(#mktFloor)" />
+        {/* Dividing white wall */}
+        <polygon points="100,122 588,364 588,292 100,48" fill="#F2F2F2" />
+        <polygon points="100,48 588,292 596,288 108,44" fill="#C7C7C7" />
+        {/* Paper sketches taped to wall */}
+        <polygon points="222,126 254,142 254,174 222,158" fill="#FFF" />
+        <polygon points="292,162 324,178 324,210 292,194" fill="#FFF" />
+
+        {/* Drafting easel */}
+        <polygon points="26,188 122,140 122,192 26,240" fill="#EFEFEF" stroke="#9AA0A6" strokeWidth="2" />
+        {/* 2 Blue Desks with Retro CRT Monitors */}
+        <polygon points="16,296 92,258 142,283 66,321" fill="#3A66B0" />
+        <polygon points="16,296 66,321 66,356 16,331" fill="#2A4D8A" />
+        <rect x="64" y="248" width="32" height="28" rx="4" fill="#3A8DDE" />
+        <rect x="68" y="252" width="22" height="18" fill="#BFE9FF" />
+
+        <polygon points="315,326 392,288 442,313 365,351" fill="#3A66B0" />
+        <polygon points="315,326 365,351 365,386 315,361" fill="#2A4D8A" />
+        <rect x="352" y="280" width="32" height="28" rx="4" fill="#3A8DDE" />
+        <rect x="356" y="284" width="22" height="18" fill="#32363B" />
+
+        {/* 3 Creative Designers */}
+        <MarketingCreative x={115} y={310} variant="green" scale={0.98} />
+        <MarketingCreative x={208} y={248} variant="pink" scale={0.96} />
+        <MarketingCreative x={225} y={405} variant="mohawk" scale={0.98} />
+
         {isSel(sel, { k: 'room', room: 'marketing' }) && (
-          <rect x="271" y="290" width="343" height="200" rx="18" className="sel" />
+          <polygon points="4,176 100,126 582,364 335,490 4,326" fill="#9AE8FF" fillOpacity="0.22" stroke="#9AE8FF" strokeWidth="3.5" />
         )}
       </g>
 
-      {/* 3. Halkla İlişkiler (Bottom-Right: Crisp Corporate Sage/Emerald Office) */}
-      <g className="hot" onClick={() => setSel({ k: 'room', room: 'pr' })} filter="url(#fAO)">
-        <rect x="630" y="294" width="340" height="192" rx="16" fill="#d8ebd9" stroke="#38221e" strokeWidth="3.5" />
-        <rect x="630" y="294" width="340" height="46" rx="14" fill="#3a7d44" stroke="#38221e" strokeWidth="3" />
-        <IsoBox x={715} y={392} dx1={42} dy1={20} dx2={-32} dy2={16} h={22} top="#fff8ec" left="#d4c09e" right="#b59e7a" strokeWidth={2} />
-        <PRCharacter x={795} y={388} shirt="#355c7d" scale={0.94} />
-        <PRCharacter x={895} y={388} shirt="#2b2d42" scale={0.94} />
-        <text x="800" y="324" className="label" fontSize="15" style={{ fill: '#fff8ec' }}>
-          Halkla İlişkiler · {hasPr} aktif
-        </text>
-        <text x="800" y="472" className="label" fontSize="18">Kurumsal İletişim</text>
+      {/* 3. Halkla İlişkiler Ofisi (Bottom-Right Pale Sage PR Floor) */}
+      <g className="hot" onClick={() => setSel({ k: 'room', room: 'pr' })}>
+        <polygon points="335,495 882,216 1000,275 1000,570 485,570" fill="url(#prFloor)" />
+        {/* Dividing white wall with doorway & framed painting */}
+        <polygon points="335,495 882,216 882,144 335,423" fill="#E6E6E6" />
+        <polygon points="335,423 882,144 874,140 327,419" fill="#C7C7C7" />
+        <polygon points="512,354 560,330 560,368 512,392" fill="#4B8EC2" stroke="#FFF" strokeWidth="3" />
+
+        {/* Tall dark-green metal filing cabinets on right wall */}
+        <polygon points="852,188 898,165 928,180 882,203" fill="#4A7A4A" />
+        <polygon points="852,188 882,203 882,265 852,250" fill="#355E35" />
+        <polygon points="882,203 928,180 928,242 882,265" fill="#2A4D2A" />
+
+        {/* PR Officers + 2 Forest-Green Desks with Beige CRTs */}
+        <PROfficer x={645} y={356} variant="glasses" scale={0.98} />
+        <polygon points="598,390 682,348 730,372 646,414" fill="#3A6B3A" />
+        <polygon points="598,390 646,414 646,454 598,430" fill="#2B522B" />
+        <rect x="668" y="330" width="32" height="28" rx="3" fill="#F2E4B8" />
+        <rect x="642" y="378" width="22" height="14" rx="2" fill="#E8ECEF" />
+
+        <PROfficer x={845} y={280} variant="suit" scale={0.98} />
+        <polygon points="760,315 844,273 892,297 808,339" fill="#3A6B3A" />
+        <polygon points="760,315 808,339 808,379 760,355" fill="#2B522B" />
+        <rect x="772" y="256" width="32" height="28" rx="3" fill="#F2E4B8" />
+
         {isSel(sel, { k: 'room', room: 'pr' }) && (
-          <rect x="626" y="290" width="348" height="200" rx="18" className="sel" />
+          <polygon points="340,495 882,220 996,277 996,566 488,566" fill="#9AE8FF" fillOpacity="0.22" stroke="#9AE8FF" strokeWidth="3.5" />
         )}
-      </g>
-
-      {/* Upper-Right Corporate KPI Board */}
-      <g filter="url(#fAO)">
-        <rect x="580" y="68" width="375" height="190" rx="20" fill="#fff8ec" stroke="#38221e" strokeWidth="3.5" />
-        <text x="768" y="104" className="label" fontSize="22">Marka Bilinirliği</text>
-        <rect x="615" y="122" width="305" height="24" rx="12" fill="#0002" stroke="#38221e" strokeWidth="2" />
-        <rect x="615" y="122" width={Math.max(12, (305 * s.hq.brand) / 100)} height="24" rx="12" fill="url(#gGold3d)" />
-        <text x="768" y="182" className="label" fontSize="19">Aylık talep: ~{Math.round(30 + s.hq.brand * 0.9)} müşteri</text>
-        <text x="768" y="220" className="label" fontSize="18">
-          {last ? `Geçen ay net: ₺${Math.round(last.net).toLocaleString('tr-TR')}` : 'Henüz ay sonu olmadı'}
-        </text>
       </g>
     </svg>
   );

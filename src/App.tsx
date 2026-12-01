@@ -278,7 +278,37 @@ export default function App() {
 
       <div className="bar">
         <div className="pill">{hover ? hover.label : SECTIONS.find(x => x.id === s.section)!.name}</div>
-        <div className="grow">{hover ? `${hover.desc}${hover.cost ? ` · ${hover.cost}` : ''}${hover.active ? ' · AÇIK' : ''}` : info()}</div>
+        <div className="grow">
+          {hover ? `${hover.desc}${hover.cost ? ` · ${hover.cost}` : ''}${hover.active ? ' · AÇIK' : ''}` : info()}
+        </div>
+        {!hover && !sel && (
+          <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+            {s.section === 'agriculture' && (
+              <>
+                <div className="pill">İnek: {s.feedlot.cows}</div>
+                <div className="pill">Soya: {E.count(s, 'soy')}</div>
+              </>
+            )}
+            {s.section === 'feedlot' && (
+              <>
+                <div className="pill">İnek: {s.feedlot.cows}/{s.feedlot.capacity}</div>
+                <div className="pill">Yem: {Math.round(s.feedlot.fodder)}</div>
+              </>
+            )}
+            {s.section === 'restaurant' && (
+              <>
+                <div className="pill">Köfte: {s.restaurant.patties}</div>
+                <div className="pill">Burger: {s.restaurant.burgers}</div>
+              </>
+            )}
+            {s.section === 'hq' && (
+              <>
+                <div className="pill">Marka: %{Math.round(s.hq.brand)}</div>
+                <div className="pill">Talep: ~{Math.round(E.monthlyDemand(s))}</div>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Curved quarter-arc SVG dock matching original McDonald's Videogame */}
