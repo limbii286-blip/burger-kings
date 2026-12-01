@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AgricultureScene } from './components/AgricultureScene';
-import { FeedlotScene } from './components/FeedlotScene';
-import { HeadquartersScene } from './components/HeadquartersScene';
-import { RestaurantScene } from './components/RestaurantScene';
-import { Budget, Community, GameOver, PauseMenu, TitleScreen, Trend, Tutorial } from './components/Modals';
+import { GameCanvas } from './components/GameCanvas';
+import { RadialMenu, type RadialAction } from './components/RadialMenu';
+import { AchievementsModal, Budget, Community, GameOver, PauseMenu, TitleScreen, Trend, Tutorial } from './components/Modals';
 import type { Sel } from './components/shared';
 import {
   BadgeIcon,
@@ -45,19 +43,10 @@ import {
 import { B, CAMPAIGNS, PRS, fmt, monthLabel, seasonOf } from './game/balance';
 import * as A from './game/audio';
 import * as E from './game/engine';
+import { ACHIEVEMENT_META, toggleFullscreen, unlockSteamAchievement } from './game/steam';
 import type { CampaignId, GameState, GameSpeed, PRId, SectionId } from './game/types';
 
-interface Action {
-  key: string;
-  icon: ReactNode;
-  label: string;
-  desc: string;
-  cost?: string;
-  run: () => void;
-  active?: boolean;
-  disabled?: boolean;
-}
-type ModalId = null | 'tutorial' | 'menu' | 'community' | 'trend' | 'budget';
+type ModalId = null | 'tutorial' | 'menu' | 'achievements' | 'community' | 'trend' | 'budget';
 
 const SECTIONS: { id: SectionId; icon: ReactNode; name: string }[] = [
   { id: 'agriculture', icon: <TractorIcon size={32} />, name: 'Çiftlik' },
@@ -71,7 +60,6 @@ const SEASON_ICON = {
   summer: <SunIcon size={20} />,
   autumn: <MapleLeafIcon size={20} />,
 };
-// Positioned smoothly along the quarter-arc curved red dock
 const dockPos = [
   { l: 1.4, b: 17.5 },
   { l: 7.4, b: 16.5 },
@@ -82,32 +70,76 @@ const dockPos = [
 export default function App() {
   const [s, setS] = useState<GameState>(() => E.createInitialState());
   const ref = useRef(s);
+  const burstRef = useRef<((x: number, y: number) => void) | null>(null);
   const [sel, setSel] = useState<Sel>(null);
+  const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
   const [modal, setModal] = useState<ModalId>(null);
   const [tPage, setTPage] = useState(0);
-  const [hover, setHover] = useState<Action | null>(null);
+  const [hover, setHover] = useState<RadialAction | null>(null);
   const [sound, setSoundState] = useState(true);
   const [prevSpeed, setPrevSpeed] = useState<GameSpeed>(1);
   const [saved, setSaved] = useState(E.hasSave());
+  const [displayCash, setDisplayCash] = useState(B.startCash);
+  const [cashFlash, setCashFlash] = useState<'' | 'up' | 'down'>('');
+  const [achToast, setAchToast] = useState<{ id: string; title: string; desc: string } | null>(null);
 
-  const commit = useCallback((n: GameState) => { ref.current = n; setS(n); }, []);
-  const mutate = useCallback((fn: (g: GameState) => void) => {
-    const n = structuredClone(ref.current); fn(n); commit(n);
-  }, [commit]);
+  const commit = useCallback((n: GameState) => {
+    ref.current = n;
+    setS(n);
+  }, []);
+  const mutate = useCallback(
+    (fn: (g: GameState) => void) => {
+      const n = structuredClone(ref.current);
+      fn(n);
+      commit(n);
+    },
+    [commit]
+  );
 
+  // Rolling cash counter + flash
+  useEffect(() => {
+    const diff = s.cash - displayCash;
+    if (Math.abs(diff) < 1) {
+      if (displayCash !== s.cash) setDisplayCash(s.cash);
+      return;
+    }
+    if (Math.abs(diff) > 30) {
+      setCashFlash(diff > 0 ? 'up' : 'down');
+      const ft = setTimeout(() => setCashFlash(''), 320);
+      const id = requestAnimationFrame(() => setDisplayCash(d => d + (s.cash - d) * 0.28));
+      return () => {
+        clearTimeout(ft);
+        cancelAnimationFrame(id);
+      };
+    }
+    setDisplayCash(s.cash);
+  }, [s.cash, displayCash]);
+
+  // Main simulation loop
   useEffect(() => {
     let raf = 0, last = performance.now();
     const loop = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
       const cur = ref.current;
       if (cur.screen === 'playing' && cur.speed > 0) {
         const n = structuredClone(cur);
         E.tick(n, dt);
         if (n.restaurant.soldTotal > cur.restaurant.soldTotal && Math.random() < 0.5) A.playCoin();
+        if (n.milestones.length > cur.milestones.length) {
+          const newest = n.milestones[n.milestones.length - 1];
+          const meta = ACHIEVEMENT_META[newest];
+          if (meta) {
+            setAchToast({ id: newest, ...meta });
+            unlockSteamAchievement(newest);
+            A.playSparkle();
+          }
+        }
         if (n.monthIndex !== cur.monthIndex) {
           A.playMonthChime();
           if (n.notices.some(x => x.tone === 'danger' && !cur.notices.some(y => y.id === x.id))) A.playWarn();
-          E.saveGame(n); setSaved(true);
+          E.saveGame(n);
+          setSaved(true);
         }
         if (n.screen === 'gameover') A.playBad();
         commit(n);
@@ -119,27 +151,92 @@ export default function App() {
   }, [commit]);
 
   useEffect(() => {
+    if (!achToast) return;
+    const t = setTimeout(() => setAchToast(null), 4000);
+    return () => clearTimeout(t);
+  }, [achToast]);
+
+  useEffect(() => {
     const t = setInterval(() => {
       if (ref.current.notices.length) mutate(g => { g.notices.shift(); });
     }, 5000);
     return () => clearInterval(t);
   }, [mutate]);
 
-  const setSpeed = (sp: GameSpeed) => { A.playClick(); mutate(g => { g.speed = sp; }); };
-  const startNew = () => { const n = E.createInitialState(); n.screen = 'playing'; n.speed = 0; commit(n); setSel(null); setModal(null); A.playSparkle(); };
-  const openMenu = () => { A.playClick(); setPrevSpeed(s.speed); mutate(g => { g.speed = 0; }); setModal('menu'); };
-  const closeMenu = () => { A.playClick(); mutate(g => { g.speed = prevSpeed; }); setModal(null); };
+  const setSpeed = useCallback((sp: GameSpeed) => {
+    A.playClick();
+    mutate(g => { g.speed = sp; });
+  }, [mutate]);
 
-  const actions = (): Action[] => {
+  const pickSection = useCallback((id: SectionId) => {
+    A.playClick();
+    setSel(null);
+    setAnchor(null);
+    mutate(g => { g.section = id; });
+  }, [mutate]);
+
+  const openMenu = useCallback(() => {
+    A.playClick();
+    setPrevSpeed(ref.current.speed);
+    mutate(g => { g.speed = 0; });
+    setModal('menu');
+  }, [mutate]);
+
+  const closeMenu = useCallback(() => {
+    A.playClick();
+    mutate(g => { g.speed = prevSpeed; });
+    setModal(null);
+  }, [mutate, prevSpeed]);
+
+  // PC Keyboard Shortcuts: Space (pause/play), 1-4 (sections), Esc (close), F (fullscreen)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (ref.current.screen !== 'playing') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        setSpeed(ref.current.speed === 0 ? 1 : 0);
+      } else if (e.key === '1') pickSection('agriculture');
+      else if (e.key === '2') pickSection('feedlot');
+      else if (e.key === '3') pickSection('restaurant');
+      else if (e.key === '4') pickSection('hq');
+      else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+      else if (e.key === 'Escape') {
+        if (modal === 'menu') closeMenu();
+        else if (modal) setModal(null);
+        else if (sel) { setSel(null); setAnchor(null); }
+        else openMenu();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [setSpeed, pickSection, modal, sel, openMenu, closeMenu]);
+
+  const startNew = () => {
+    const n = E.createInitialState();
+    n.screen = 'playing';
+    n.speed = 0;
+    commit(n);
+    setSel(null);
+    setAnchor(null);
+    setModal(null);
+    A.playSparkle();
+  };
+
+  const actions = (): RadialAction[] => {
     if (!sel) return [];
-    const m = (fn: (g: GameState) => void) => () => { A.playClick(); mutate(fn); };
+    const m = (fn: (g: GameState) => void, star = false) => () => {
+      A.playClick();
+      setHover(null);
+      mutate(fn);
+      if (star && anchor) burstRef.current?.(anchor.x, anchor.y);
+    };
     if (sel.k === 'tile') {
       const t = s.tiles[sel.id];
       const id = t.id;
-      const out: Action[] = [];
+      const out: RadialAction[] = [];
       if (t.kind === 'empty' || t.kind === 'forest' || t.kind === 'park') {
-        out.push({ key: 'soy', icon: <SoyIcon />, label: 'Soya ek', desc: 'Araziyi soya tarlasına çevir. Yem üretir.', cost: fmt(B.soyCost), run: m(g => E.tileAction(g, id, 'soy')), disabled: s.cash < B.soyCost });
-        out.push({ key: 'pas', icon: <PastureIcon />, label: 'Mera kur', desc: 'Mera aç. Aylık yeni inek yetişir.', cost: fmt(B.pastureCost), run: m(g => { E.tileAction(g, id, 'pasture'); A.playMoo(); }), disabled: s.cash < B.pastureCost });
+        out.push({ key: 'soy', icon: <SoyIcon />, label: 'Soya ek', desc: 'Araziyi soya tarlasına çevir. Yem üretir.', cost: fmt(B.soyCost), run: m(g => E.tileAction(g, id, 'soy'), true), disabled: s.cash < B.soyCost });
+        out.push({ key: 'pas', icon: <PastureIcon />, label: 'Mera kur', desc: 'Mera aç. Aylık yeni inek yetişir.', cost: fmt(B.pastureCost), run: m(g => { E.tileAction(g, id, 'pasture'); A.playMoo(); }, true), disabled: s.cash < B.pastureCost });
       }
       if (t.kind === 'soy') {
         out.push({ key: 'pas', icon: <PastureIcon />, label: 'Meraya çevir', desc: 'Soya tarlasını meraya dönüştür.', cost: fmt(B.pastureCost), run: m(g => E.tileAction(g, id, 'pasture')), disabled: s.cash < B.pastureCost });
@@ -153,7 +250,7 @@ export default function App() {
       if (t.kind === 'soy' || t.kind === 'pasture')
         out.push({ key: 'sell', icon: <CoinIcon />, label: 'Araziyi sat', desc: 'Araziyi boşalt ve para kazan. Boş arazi dinlenir.', cost: `+${fmt(B.sellValue)}`, run: m(g => E.tileAction(g, id, 'sell')) });
       if (t.kind === 'barren')
-        out.push({ key: 'heal', icon: <PlantHealIcon />, label: 'Toprağı iyileştir', desc: 'Çorak toprağı yeniden canlandır.', cost: fmt(B.sellValue), run: m(g => E.tileAction(g, id, 'heal')), disabled: s.cash < B.sellValue });
+        out.push({ key: 'heal', icon: <PlantHealIcon />, label: 'Toprağı iyileştir', desc: 'Çorak toprağı yeniden canlandır.', cost: fmt(B.sellValue), run: m(g => E.tileAction(g, id, 'heal'), true), disabled: s.cash < B.sellValue });
       return out;
     }
     if (sel.k === 'town') {
@@ -168,57 +265,36 @@ export default function App() {
       { key: 'mix', icon: <MixBowlIcon />, label: 'Ekstra karışım', desc: 'Her inekten %35 fazla köfte! Hastalık ve skandal riski yüksek.', cost: 'bedava', run: m(g => E.toggleFeed(g, 'useExtraMix')), active: s.feedlot.useExtraMix },
     ];
     if (sel.k === 'farmer') return [
-      { key: 'vet', icon: <VetIcon />, label: 'Veteriner çağır', desc: 'Tüm hasta inekleri iyileştirir.', cost: fmt(s.feedlot.sickCows * B.vetCost), run: m(g => E.treatSick(g)), disabled: s.feedlot.sickCows === 0 || s.cash < s.feedlot.sickCows * B.vetCost },
+      { key: 'vet', icon: <VetIcon />, label: 'Veteriner çağır', desc: 'Tüm hasta inekleri iyileştirir.', cost: fmt(s.feedlot.sickCows * B.vetCost), run: m(g => E.treatSick(g), true), disabled: s.feedlot.sickCows === 0 || s.cash < s.feedlot.sickCows * B.vetCost },
     ];
     if (sel.k === 'cow') {
-      const out: Action[] = [];
+      const out: RadialAction[] = [];
       if (sel.sick && s.feedlot.sickCows > 0) {
         out.push({
-          key: 'cull',
-          icon: <FireXIcon />,
-          label: 'İmha Et / Ayır',
-          desc: 'Hasta ineği hemen sürüden çıkar (skandalı önler).',
-          cost: 'bedava',
-          run: () => {
-            A.playClick();
-            mutate(g => E.cullCow(g, true));
-            setSel(null);
-          },
+          key: 'cull', icon: <FireXIcon />, label: 'İmha Et / Ayır',
+          desc: 'Hasta ineği hemen sürüden çıkar (skandalı önler).', cost: 'bedava',
+          run: () => { A.playClick(); setHover(null); mutate(g => E.cullCow(g, true)); setSel(null); setAnchor(null); },
         });
         out.push({
-          key: 'vet1',
-          icon: <VetIcon />,
-          label: 'Tedavi Et',
-          desc: 'Bu hasta ineği veterinerle iyileştir.',
-          cost: fmt(B.vetCost),
-          run: () => {
-            A.playClick();
-            mutate(g => E.treatOneSickCow(g));
-            setSel(null);
-          },
+          key: 'vet1', icon: <VetIcon />, label: 'Tedavi Et',
+          desc: 'Bu hasta ineği veterinerle iyileştir.', cost: fmt(B.vetCost),
+          run: () => { A.playClick(); setHover(null); mutate(g => E.treatOneSickCow(g)); if (anchor) burstRef.current?.(anchor.x, anchor.y); setSel(null); setAnchor(null); },
           disabled: s.cash < B.vetCost,
         });
       } else if (s.feedlot.cows > s.feedlot.sickCows) {
         out.push({
-          key: 'cull',
-          icon: <FireXIcon />,
-          label: 'İmha Et / Sürüden Çıkar',
-          desc: 'İneği sürüden çıkar (yem tasarrufu).',
-          cost: 'bedava',
-          run: () => {
-            A.playClick();
-            mutate(g => E.cullCow(g, false));
-            setSel(null);
-          },
+          key: 'cull', icon: <FireXIcon />, label: 'İmha Et / Sürüden Çıkar',
+          desc: 'İneği sürüden çıkar (yem tasarrufu).', cost: 'bedava',
+          run: () => { A.playClick(); setHover(null); mutate(g => E.cullCow(g, false)); setSel(null); setAnchor(null); },
         });
       }
       return out;
     }
     if (sel.k === 'staff') {
       const idx = sel.idx, st = s.restaurant.staff[idx];
-      if (!st.hired) return [{ key: 'hire', icon: <HireIcon />, label: st.role === 'cook' ? 'Aşçı al' : 'Kasiyer al', desc: 'Yeni ekip arkadaşı işe al.', cost: `aylık ${fmt(B.wage)}`, run: m(g => E.hire(g, idx)) }];
+      if (!st.hired) return [{ key: 'hire', icon: <HireIcon />, label: st.role === 'cook' ? 'Aşçı al' : 'Kasiyer al', desc: 'Yeni ekip arkadaşı işe al.', cost: `aylık ${fmt(B.wage)}`, run: m(g => E.hire(g, idx), true) }];
       return [
-        { key: 'rw', icon: <BadgeIcon />, label: 'Rozet ver', desc: 'Moral +35, grevi bitirir.', cost: fmt(B.badgeCost), run: m(g => { E.reward(g, idx); A.playSparkle(); }), disabled: s.cash < B.badgeCost },
+        { key: 'rw', icon: <BadgeIcon />, label: 'Rozet ver', desc: 'Moral +35, grevi bitirir.', cost: fmt(B.badgeCost), run: m(g => { E.reward(g, idx); A.playSparkle(); }, true), disabled: s.cash < B.badgeCost },
         { key: 'dc', icon: <WarnFingerIcon />, label: 'Uyar', desc: 'Kısa süre hızlı çalıştırır ama morali düşürür, sendika üzülür.', run: m(g => E.discipline(g, idx)) },
         { key: 'fr', icon: <FireXIcon />, label: 'İşten çıkar', desc: 'Maaş tasarrufu, ama sendika memnun olmaz.', run: m(g => E.fire(g, idx)) },
       ];
@@ -231,25 +307,19 @@ export default function App() {
       ];
       if (sel.room === 'marketing') {
         const icons: Record<CampaignId, ReactNode> = {
-          food_guide: <FoodGuideIcon />,
-          neighborhood: <NeighborhoodIcon />,
-          kids_toy: <KidsToyIcon />,
-          cartoon: <CartoonIcon />,
+          food_guide: <FoodGuideIcon />, neighborhood: <NeighborhoodIcon />, kids_toy: <KidsToyIcon />, cartoon: <CartoonIcon />,
         };
         return (Object.keys(CAMPAIGNS) as CampaignId[]).map(k => ({
           key: k, icon: icons[k], label: CAMPAIGNS[k].name, desc: CAMPAIGNS[k].desc,
-          cost: `aylık ${fmt(CAMPAIGNS[k].cost)}`, run: m(g => E.toggleCampaign(g, k)), active: s.hq.campaigns[k],
+          cost: `aylık ${fmt(CAMPAIGNS[k].cost)}`, run: m(g => E.toggleCampaign(g, k), true), active: s.hq.campaigns[k],
         }));
       }
       const prIcons: Record<PRId, ReactNode> = {
-        municipality: <TownHallIcon />,
-        trees: <TreeFundIcon />,
-        hygiene: <HygieneIcon />,
-        dietitian: <DietitianIcon />,
+        municipality: <TownHallIcon />, trees: <TreeFundIcon />, hygiene: <HygieneIcon />, dietitian: <DietitianIcon />,
       };
       return (Object.keys(PRS) as PRId[]).map(k => ({
         key: k, icon: prIcons[k], label: PRS[k].name, desc: PRS[k].desc,
-        cost: `aylık ${fmt(PRS[k].cost)}`, run: m(g => E.togglePR(g, k)), active: s.hq.pr[k],
+        cost: `aylık ${fmt(PRS[k].cost)}`, run: m(g => E.togglePR(g, k), true), active: s.hq.pr[k],
       }));
     }
     return [];
@@ -285,40 +355,48 @@ export default function App() {
       const nm = st.role === 'cook' ? 'Aşçı' : 'Kasiyer';
       return st.hired ? `${nm} · Moral: ${st.onStrike ? 'GREVDE' : Math.round(st.morale) + '%'}` : `Boş kadro (${nm})`;
     }
-    return { board: 'Yönetim Odası', marketing: 'Pazarlama Stüdyosu', pr: 'Halkla İlişkiler Ofisi' }[sel.room];
+    return { board: 'Yönetim Kurulu', marketing: 'Pazarlama Stüdyosu', pr: 'Halkla İlişkiler Ofisi' }[sel.room];
   };
 
   const alerts = E.getAlerts(s);
   const acts = actions();
-  const Scene = { agriculture: AgricultureScene, feedlot: FeedlotScene, restaurant: RestaurantScene, hq: HeadquartersScene }[s.section];
-  const pickSection = (id: SectionId) => { A.playClick(); setSel(null); mutate(g => { g.section = id; }); };
   const season = seasonOf(s.monthIndex);
   const playing = s.screen === 'playing';
 
   return (
     <div className="stage">
-      <Scene s={s} sel={sel} setSel={x => { A.playClick(); setSel(x); }} />
+      <GameCanvas
+        stateRef={ref}
+        sel={sel}
+        burstRef={burstRef}
+        onSelect={hit => {
+          A.playClick();
+          setHover(null);
+          if (hit) {
+            setSel(hit.sel);
+            setAnchor({ x: hit.anchorX, y: hit.anchorY });
+          } else {
+            setSel(null);
+            setAnchor(null);
+          }
+        }}
+      />
 
       <div className="toasts">{s.notices.slice(-3).map(n => <div key={n.id} className={`toast ${n.tone}`}>{n.text}</div>)}</div>
 
       <div className="timebox">
         <span>{monthLabel(s.monthIndex)}</span>
         <span style={{ display: 'inline-flex', alignItems: 'center' }}>{SEASON_ICON[season]}</span>
-        <button className={s.speed === 0 ? 'on' : ''} onClick={() => setSpeed(0)} title="Duraklat">❚❚</button>
-        <button className={s.speed === 1 ? 'on' : ''} onClick={() => setSpeed(1)} title="Normal">▶</button>
-        <button className={s.speed === 2 ? 'on' : ''} onClick={() => setSpeed(2)} title="Hızlı">▶▶</button>
+        <button className={s.speed === 0 ? 'on' : ''} onClick={() => setSpeed(0)} title="Duraklat (Space)">❚❚</button>
+        <button className={s.speed === 1 ? 'on' : ''} onClick={() => setSpeed(1)} title="Normal">1x</button>
+        <button className={s.speed === 2 ? 'on' : ''} onClick={() => setSpeed(2)} title="Hızlı">2x</button>
+        <button className={s.speed === 3 ? 'on' : ''} onClick={() => setSpeed(3)} title="Çok Hızlı">3x</button>
+        <button onClick={toggleFullscreen} title="Tam Ekran (F)">⛶</button>
         <div className="monthbar" style={{ width: `${s.monthProgress * 100}%` }} />
       </div>
 
-      {playing && acts.length > 0 && (
-        <div className="actions">
-          {acts.map(a => (
-            <button key={a.key} className={`act ${a.active ? 'active' : ''}`} disabled={a.disabled} onClick={a.run}
-              onMouseEnter={() => setHover(a)} onMouseLeave={() => setHover(null)} title={a.label}>
-              <span className="i">{a.icon}</span>{a.cost && <span className="c">{a.cost}</span>}
-            </button>
-          ))}
-        </div>
+      {playing && anchor && acts.length > 0 && (
+        <RadialMenu anchor={anchor} actions={acts} onHover={setHover} />
       )}
 
       <div className="bar">
@@ -356,20 +434,29 @@ export default function App() {
         )}
       </div>
 
-      {/* Curved quarter-arc SVG dock matching original McDonald's Videogame */}
       <svg className="dock-svg" viewBox="0 0 265 180" preserveAspectRatio="none">
         <path d="M0,2 Q190,6 262,180 L0,180 Z" fill="#d62828" stroke="#8e171d" strokeWidth="4" />
         <path d="M0,12 Q180,16 250,180" fill="none" stroke="#ffd166" strokeWidth="2.5" opacity=".7" />
       </svg>
 
       {SECTIONS.map((x, i) => (
-        <button key={x.id} className={`secbtn ${s.section === x.id ? 'on' : ''}`} title={x.name} onClick={() => pickSection(x.id)}
+        <button key={x.id} className={`secbtn ${s.section === x.id ? 'on' : ''}`} title={`${x.name} (${i + 1})`} onClick={() => pickSection(x.id)}
           style={{ left: `${dockPos[i].l}%`, bottom: `${dockPos[i].b}%`, position: 'absolute' }}>
           {x.icon}{alerts[x.id] !== 'none' && <span className={`alert ${alerts[x.id]}`} />}
         </button>
       ))}
       <button className="menubtn" onClick={openMenu}>MENÜ</button>
-      <div className="cash" style={{ color: s.cash < 0 ? '#ff9a9a' : undefined }}>{fmt(s.cash)}</div>
+      <div className={`cash ${cashFlash}`} style={{ color: s.cash < 0 ? '#ff9a9a' : undefined }}>{fmt(displayCash)}</div>
+
+      {achToast && (
+        <div className="steam-ach">
+          <BadgeIcon size={32} />
+          <div>
+            <b>Başarım Açıldı: {achToast.title}</b>
+            <span>{achToast.desc}</span>
+          </div>
+        </div>
+      )}
 
       {s.screen === 'title' && modal === null && (
         <TitleScreen hasSave={saved} sound={sound}
@@ -382,16 +469,18 @@ export default function App() {
       {modal === 'menu' && (
         <PauseMenu sound={sound} onContinue={closeMenu}
           onHelp={() => { setTPage(0); setModal('tutorial'); }}
+          onAchievements={() => setModal('achievements')}
           onSave={() => { E.saveGame(s); setSaved(true); mutate(g => E.notify(g, 'Oyun kaydedildi', 'good')); }}
           onSound={() => { A.setSound(!sound); setSoundState(!sound); }}
           onQuit={() => { mutate(g => { g.screen = 'title'; }); setModal(null); }} />
       )}
+      {modal === 'achievements' && <AchievementsModal unlocked={s.milestones} onClose={() => setModal('menu')} />}
       {modal === 'community' && <Community s={s} onClose={() => setModal(null)} />}
       {modal === 'trend' && <Trend s={s} onClose={() => setModal(null)} />}
       {modal === 'budget' && <Budget s={s} onClose={() => setModal(null)} />}
       {s.screen === 'gameover' && <GameOver s={s} onRestart={startNew} />}
       {playing && s.monthIndex === 0 && s.monthProgress === 0 && s.speed === 0 && modal === null && (
-        <div className="toasts" style={{ top: '45%' }}><div className="toast">Başlamak için ▶ tuşuna bas!</div></div>
+        <div className="toasts" style={{ top: '45%' }}><div className="toast">Başlamak için 1x tuşuna (veya Space) bas!</div></div>
       )}
     </div>
   );

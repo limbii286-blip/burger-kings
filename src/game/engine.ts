@@ -33,7 +33,7 @@ export function createInitialState(): GameState {
       useFiller: false, useVitamins: false, useExtraMix: false, pattiesTotal: 0, growth: 0,
     },
     restaurant: {
-      patties: 50, burgers: 4, staff, customers: [], coins: [], arrivalTimer: 0,
+      patties: 50, burgers: 4, staff, customers: [], recentlyServed: [], coins: [], arrivalTimer: 0,
       soldThisMonth: 0, soldTotal: 0, lostThisMonth: 0,
     },
     hq: {
@@ -268,7 +268,7 @@ export function tick(s: GameState, dtReal: number, rng: Rng = Math.random) {
     if (d < 0 || qlen(d) >= 6) {
       r.lostThisMonth++;
     } else {
-      r.customers.push({ id: s.nextId++, desk: d, patience: 18, seed: rng() });
+      r.customers.push({ id: s.nextId++, desk: d, patience: 18, seed: rng(), walkProgress: 0 });
     }
   }
   // kasiyerler
@@ -286,15 +286,23 @@ export function tick(s: GameState, dtReal: number, rng: Rng = Math.random) {
         r.burgers -= 1;
         s.cash += B.mealPrice; s.acc.sales += B.mealPrice;
         r.soldThisMonth++; r.soldTotal++;
+        if (!r.recentlyServed) r.recentlyServed = [];
+        r.recentlyServed.push({ id: c.id, desk: d, seed: c.seed, age: 0 });
         r.coins.push({ id: s.nextId++, desk: d, age: 0, amount: B.mealPrice });
       }
     } else st.work = Math.min(st.work, 0.9);
   }
-  // sabır
-  for (const c of r.customers) c.patience -= dt;
+  // sabır & yürüme animasyonu
+  for (const c of r.customers) {
+    c.patience -= dt;
+    c.walkProgress = Math.min(1, (c.walkProgress ?? 1) + dt * 1.8);
+  }
   const before = r.customers.length;
   r.customers = r.customers.filter(c => c.patience > 0);
   r.lostThisMonth += before - r.customers.length;
+  if (!r.recentlyServed) r.recentlyServed = [];
+  for (const sc of r.recentlyServed) sc.age += dtReal;
+  r.recentlyServed = r.recentlyServed.filter(sc => sc.age < 1.8);
   for (const c of r.coins) c.age += dtReal;
   r.coins = r.coins.filter(c => c.age < 1.2);
 
@@ -405,6 +413,8 @@ export function monthEnd(s: GameState, rng: Rng = Math.random) {
   ms('year', s.monthIndex >= 12, '1 yıl hayatta kaldın!');
   ms('500', r.soldTotal >= 500, '500 menü satıldı!');
   ms('happy', r.staff.filter(x => x.hired).length >= 4 && avgMorale > 70, 'Mutlu ekip!');
+  ms('farm_king', count(s, 'soy') + count(s, 'pasture') >= 6, 'Tarım İmparatoru!');
+  ms('scandal_free', s.monthIndex >= 6 && ids.every(d => s.hq.detractors[d] > 50), 'Temiz Sicil!');
 
   // oyun sonu
   const boycott = ids.filter(d => s.hq.detractors[d] <= 5).length >= 3;

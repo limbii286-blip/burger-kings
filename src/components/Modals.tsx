@@ -1,5 +1,6 @@
 import titleHero from '../assets/title-hero.jpg';
 import { DETRACTORS, TUTORIAL, fmt } from '../game/balance';
+import { ACHIEVEMENT_META } from '../game/steam';
 import type { DetractorId, GameState } from '../game/types';
 import {
   BurgerIcon,
@@ -89,6 +90,7 @@ export function PauseMenu(p: {
   sound: boolean;
   onContinue: () => void;
   onHelp: () => void;
+  onAchievements: () => void;
   onSave: () => void;
   onSound: () => void;
   onQuit: () => void;
@@ -98,9 +100,33 @@ export function PauseMenu(p: {
       <h2>Menü</h2>
       <button className="btn red" onClick={p.onContinue}>OYUNA DEVAM</button>
       <button className="btn" onClick={p.onHelp}>NASIL OYNANIR</button>
+      <button className="btn" onClick={p.onAchievements}>BAŞARIMLAR</button>
       <button className="btn" onClick={p.onSave}>KAYDET</button>
       <button className="btn" onClick={p.onSound}>SES: {p.sound ? 'AÇIK' : 'KAPALI'}</button>
       <button className="btn" onClick={p.onQuit}>ANA MENÜ</button>
+    </Modal>
+  );
+}
+
+export function AchievementsModal({ unlocked, onClose }: { unlocked: string[]; onClose: () => void }) {
+  const keys = Object.keys(ACHIEVEMENT_META);
+  return (
+    <Modal onClose={onClose}>
+      <h2>Başarımlar ({unlocked.length}/{keys.length})</h2>
+      {keys.map(k => {
+        const ok = unlocked.includes(k);
+        const m = ACHIEVEMENT_META[k];
+        return (
+          <div key={k} className="row" style={{ opacity: ok ? 1 : 0.45, background: '#fff7', padding: '.45em .7em', borderRadius: 10 }}>
+            <BadgeIcon size={28} />
+            <div>
+              <b style={{ display: 'block' }}>{m.title}</b>
+              <span style={{ fontSize: '.85em' }}>{m.desc}</span>
+            </div>
+          </div>
+        );
+      })}
+      <button className="btn" onClick={onClose}>Kapat</button>
     </Modal>
   );
 }

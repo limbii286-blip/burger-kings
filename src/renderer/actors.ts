@@ -1,0 +1,764 @@
+const SKIN = '#F7CFA8';
+const SKIN_SHADE = '#E3AE82';
+const SKIN_LINE = '#9E6342';
+
+export interface PersonDrawOpts {
+  x: number;
+  y: number;
+  scale?: number;
+  shirt: string;
+  shirtShade: string;
+  pants?: string;
+  apron?: boolean;
+  tie?: string;
+  hair: string;
+  hairEdge: string;
+  hairStyle?: 'round' | 'bob' | 'spiky' | 'mohawk' | 'bald';
+  hat?: 'chef' | 'visor' | 'none';
+  mood?: number;
+  strike?: boolean;
+  glasses?: boolean;
+  sitting?: boolean;
+  anim?: 'idle' | 'cook' | 'serve' | 'walk' | 'present';
+  holdingTray?: boolean;
+  seed?: number;
+  time: number;
+}
+
+export function drawBurgerMini(ctx: CanvasRenderingContext2D, x: number, y: number, s = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  // bottom bun
+  ctx.fillStyle = '#E89B4C';
+  ctx.beginPath();
+  ctx.roundRect(-11, 3, 22, 5, 2.5);
+  ctx.fill();
+  // patty
+  ctx.fillStyle = '#6B3A20';
+  ctx.beginPath();
+  ctx.roundRect(-12, -1, 24, 5, 2);
+  ctx.fill();
+  // cheese
+  ctx.fillStyle = '#FFD166';
+  ctx.beginPath();
+  ctx.moveTo(-11, -1);
+  ctx.lineTo(11, -1);
+  ctx.lineTo(6, 3);
+  ctx.lineTo(-6, 3);
+  ctx.closePath();
+  ctx.fill();
+  // lettuce
+  ctx.fillStyle = '#6AB04C';
+  ctx.fillRect(-12, -3, 24, 2.5);
+  // top bun
+  ctx.fillStyle = '#F2A65A';
+  ctx.beginPath();
+  ctx.arc(0, -3, 11, Math.PI, 0);
+  ctx.fill();
+  ctx.restore();
+}
+
+export function drawPattyMini(ctx: CanvasRenderingContext2D, x: number, y: number, s = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.fillStyle = '#4A2312';
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 11, 5.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#7C4228';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 11, 5.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#3B190B';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-5, -2);
+  ctx.lineTo(-1, 2);
+  ctx.moveTo(2, -2);
+  ctx.lineTo(6, 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function drawTray(ctx: CanvasRenderingContext2D, x: number, y: number, s = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.fillStyle = '#D92B2B';
+  ctx.beginPath();
+  ctx.roundRect(-12, -3, 24, 7, 2);
+  ctx.fill();
+  drawBurgerMini(ctx, -3, -4, 0.45);
+  ctx.fillStyle = '#FFE08A';
+  ctx.fillRect(4, -8, 5, 6);
+  ctx.restore();
+}
+
+export function drawPerson(ctx: CanvasRenderingContext2D, o: PersonDrawOpts) {
+  const {
+    x, y, scale = 1, shirt, shirtShade, pants = '#3B4856', apron = false, tie,
+    hair, hairEdge, hairStyle = 'round', hat = 'none', mood = 80, strike = false,
+    glasses = false, sitting = false, anim = 'idle', holdingTray = false, seed = 0.3, time,
+  } = o;
+
+  const phase = seed * 6.28;
+  const walk = anim === 'walk';
+  const bounce = walk ? Math.abs(Math.sin(time * 7 + phase)) * 2.2 : Math.sin(time * 2.4 + phase) * 0.9;
+  const armRot =
+    anim === 'cook' ? Math.sin(time * 9 + phase) * 0.45
+      : anim === 'serve' ? Math.sin(time * 6 + phase) * 0.32
+        : anim === 'present' ? Math.sin(time * 3 + phase) * 0.42
+          : Math.sin(time * 2 + phase) * 0.05;
+  const blink = ((time + seed * 4.1) % 3.8) > 3.66;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Ground shadow
+  if (!sitting) {
+    ctx.fillStyle = 'rgba(31,18,14,0.18)';
+    ctx.beginPath();
+    ctx.ellipse(0, 26, 13, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Legs
+  if (!sitting) {
+    const lSwing = walk ? Math.sin(time * 7 + phase) * 0.25 : 0;
+    const rSwing = -lSwing;
+    for (const [lx, sw] of [[-4.5, lSwing], [4.5, rSwing]] as [number, number][]) {
+      ctx.save();
+      ctx.translate(lx, 11);
+      ctx.rotate(sw);
+      ctx.fillStyle = pants;
+      ctx.strokeStyle = '#242E38';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(-2.5, 0, 5, 12, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#2A201D';
+      ctx.beginPath();
+      ctx.ellipse(0, 13, 4.2, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  ctx.translate(0, -bounce);
+
+  // Back arm
+  ctx.strokeStyle = shirtShade;
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-8, -2);
+  ctx.lineTo(-12, 7);
+  ctx.stroke();
+  ctx.fillStyle = SKIN;
+  ctx.strokeStyle = SKIN_LINE;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.arc(-12, 8, 2.7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Torso
+  ctx.fillStyle = shirt;
+  ctx.strokeStyle = shirtShade;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-9, -4);
+  ctx.quadraticCurveTo(0, -7, 9, -4);
+  ctx.lineTo(10.5, 12);
+  ctx.quadraticCurveTo(0, 13.5, -10.5, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Right-side cel shade
+  ctx.fillStyle = shirtShade;
+  ctx.globalAlpha = 0.35;
+  ctx.beginPath();
+  ctx.moveTo(3, -5);
+  ctx.lineTo(9, -4);
+  ctx.lineTo(10.5, 12);
+  ctx.lineTo(2.5, 13);
+  ctx.closePath();
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // Collar
+  ctx.fillStyle = '#FFF8EC';
+  ctx.beginPath();
+  ctx.moveTo(-4.5, -6);
+  ctx.lineTo(0, -2.5);
+  ctx.lineTo(4.5, -6);
+  ctx.closePath();
+  ctx.fill();
+
+  if (tie) {
+    ctx.fillStyle = tie;
+    ctx.beginPath();
+    ctx.moveTo(-1.4, -3);
+    ctx.lineTo(1.4, -3);
+    ctx.lineTo(2, 5);
+    ctx.lineTo(0, 8.5);
+    ctx.lineTo(-2, 5);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (apron) {
+    ctx.fillStyle = '#FFFDF8';
+    ctx.strokeStyle = '#D8CEBE';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-7, -3);
+    ctx.lineTo(7, -3);
+    ctx.lineTo(9, 12.5);
+    ctx.quadraticCurveTo(0, 13.5, -9, 12.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Front rigged arm
+  ctx.save();
+  ctx.translate(8.5, -2);
+  ctx.rotate(armRot);
+  ctx.strokeStyle = shirt;
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(4, 9);
+  ctx.stroke();
+  ctx.fillStyle = SKIN;
+  ctx.strokeStyle = SKIN_LINE;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.arc(4, 10, 2.7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  if (anim === 'cook') {
+    ctx.save();
+    ctx.translate(5, 8);
+    ctx.rotate(0.4);
+    ctx.strokeStyle = '#5C3D2E';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 2);
+    ctx.lineTo(0, -8);
+    ctx.stroke();
+    ctx.fillStyle = '#C4CCD4';
+    ctx.fillRect(-3, -12, 6, 4.5);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  if (holdingTray) {
+    drawTray(ctx, 11, 5, 0.9);
+  }
+
+  // Neck
+  ctx.fillStyle = SKIN_SHADE;
+  ctx.fillRect(-2.8, -9.5, 5.6, 5);
+
+  // Ears
+  ctx.fillStyle = SKIN_SHADE;
+  ctx.strokeStyle = SKIN_LINE;
+  ctx.lineWidth = 1.1;
+  for (const ex of [-13, 13]) {
+    ctx.beginPath();
+    ctx.arc(ex, -14.5, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Head
+  ctx.fillStyle = SKIN;
+  ctx.strokeStyle = SKIN_LINE;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.ellipse(0, -16.5, 12.5, 10.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Cheek shadow
+  ctx.fillStyle = SKIN_SHADE;
+  ctx.globalAlpha = 0.45;
+  ctx.beginPath();
+  ctx.arc(4, -16, 8, -0.7, 1.3);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // Hair
+  ctx.fillStyle = hair;
+  ctx.strokeStyle = hairEdge;
+  ctx.lineWidth = 1.3;
+  if (hairStyle === 'round') {
+    ctx.beginPath();
+    ctx.arc(0, -17, 12.6, Math.PI, 0);
+    ctx.quadraticCurveTo(0, -21, -12.6, -17);
+    ctx.fill();
+    ctx.stroke();
+  } else if (hairStyle === 'bob') {
+    ctx.beginPath();
+    ctx.arc(0, -17, 13.2, Math.PI * 0.88, Math.PI * 0.12);
+    ctx.lineTo(10, -8);
+    ctx.quadraticCurveTo(0, -18, -10, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (hairStyle === 'spiky') {
+    ctx.beginPath();
+    ctx.moveTo(-12, -18);
+    ctx.lineTo(-14, -27);
+    ctx.lineTo(-7, -24);
+    ctx.lineTo(-2, -31);
+    ctx.lineTo(3, -25);
+    ctx.lineTo(9, -30);
+    ctx.lineTo(11, -22);
+    ctx.lineTo(15, -24);
+    ctx.lineTo(12, -18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (hairStyle === 'mohawk') {
+    ctx.beginPath();
+    ctx.moveTo(-4, -23);
+    ctx.lineTo(-6, -34);
+    ctx.lineTo(0, -28);
+    ctx.lineTo(5, -34);
+    ctx.lineTo(4, -23);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (hairStyle === 'bald') {
+    ctx.beginPath();
+    ctx.arc(-9, -18, 3.5, 0, Math.PI * 2);
+    ctx.arc(9, -18, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Cheeks
+  ctx.fillStyle = 'rgba(255,143,163,0.55)';
+  ctx.beginPath();
+  ctx.ellipse(-7.5, -11.5, 2.3, 1.2, 0, 0, Math.PI * 2);
+  ctx.ellipse(7.5, -11.5, 2.3, 1.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Blinking eyes + catchlights
+  if (blink) {
+    ctx.strokeStyle = '#231917';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-6, -14.8);
+    ctx.lineTo(-2.5, -14.8);
+    ctx.moveTo(2.5, -14.8);
+    ctx.lineTo(6, -14.8);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#231917';
+    ctx.beginPath();
+    ctx.ellipse(-4.3, -14.8, 1.9, 2.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(4.3, -14.8, 1.9, 2.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FFF';
+    ctx.beginPath();
+    ctx.arc(-4.9, -15.5, 0.65, 0, Math.PI * 2);
+    ctx.arc(3.7, -15.5, 0.65, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Brows
+  ctx.strokeStyle = hairEdge;
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  if (strike || mood < 30) {
+    ctx.moveTo(-6.8, -19);
+    ctx.lineTo(-2.2, -17.5);
+    ctx.moveTo(6.8, -19);
+    ctx.lineTo(2.2, -17.5);
+  } else {
+    ctx.moveTo(-6.5, -18.2);
+    ctx.quadraticCurveTo(-4.3, -19.8, -2.2, -18.2);
+    ctx.moveTo(2.2, -18.2);
+    ctx.quadraticCurveTo(4.3, -19.8, 6.5, -18.2);
+  }
+  ctx.stroke();
+
+  if (glasses) {
+    ctx.strokeStyle = '#2980B9';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(-7.4, -17.4, 5.8, 4.8);
+    ctx.strokeRect(1.6, -17.4, 5.8, 4.8);
+  }
+
+  // Mouth
+  ctx.strokeStyle = SKIN_LINE;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  if (strike || mood < 30) {
+    ctx.moveTo(-3.8, -7.8);
+    ctx.quadraticCurveTo(0, -10.8, 3.8, -7.8);
+  } else if (mood < 55) {
+    ctx.moveTo(-3.5, -9);
+    ctx.lineTo(3.5, -9);
+  } else {
+    ctx.moveTo(-4, -9.5);
+    ctx.quadraticCurveTo(0, -6, 4, -9.5);
+  }
+  ctx.stroke();
+
+  // Hats
+  if (hat === 'chef') {
+    ctx.fillStyle = '#FFFDF8';
+    ctx.strokeStyle = '#C9BFA9';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-10, -23);
+    ctx.bezierCurveTo(-14, -35, 14, -35, 10, -23);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#F4EFE4';
+    ctx.fillRect(-10, -25, 20, 4.5);
+  } else if (hat === 'visor') {
+    ctx.fillStyle = '#D92B2B';
+    ctx.beginPath();
+    ctx.arc(0, -22, 10.5, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = '#FFD166';
+    ctx.beginPath();
+    ctx.moveTo(-12, -22);
+    ctx.lineTo(13, -22);
+    ctx.lineTo(9, -18.5);
+    ctx.lineTo(-9, -18.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Strike sign
+  if (strike) {
+    const sw = Math.sin(time * 9) * 0.12;
+    ctx.save();
+    ctx.translate(17, -16);
+    ctx.rotate(sw);
+    ctx.strokeStyle = '#7A5230';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, 20);
+    ctx.stroke();
+    ctx.fillStyle = '#FFF8EC';
+    ctx.strokeStyle = '#D92626';
+    ctx.lineWidth = 1.8;
+    ctx.fillRect(-11, -11, 22, 13);
+    ctx.strokeRect(-11, -11, 22, 13);
+    ctx.fillStyle = '#D92626';
+    ctx.font = 'bold 8.5px Fredoka, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('GREV', 0, -2);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+export function drawCow(
+  ctx: CanvasRenderingContext2D,
+  opts: { x: number; y: number; scale?: number; sick?: boolean; flip?: boolean; time: number; seed?: number; active?: boolean }
+) {
+  const { x, y, scale = 1, sick = false, flip = false, time, seed = 0, active = true } = opts;
+  const coat = sick ? '#84AB56' : '#B58F32';
+  const topHi = sick ? '#9EC26E' : '#CEA946';
+  const shade = sick ? '#64853C' : '#8A6B1E';
+  const line = sick ? '#4A6629' : '#634A12';
+  const snout = sick ? '#D4B8C0' : '#FAD6D6';
+  const ph = seed * 5.2;
+  const tremble = sick && active ? Math.sin(time * 28 + ph) * 1.4 : 0;
+  const tailAng = active ? Math.sin(time * 3.4 + ph) * 0.22 : 0;
+  const headRot = !sick && active ? Math.max(0, Math.sin(time * 1.8 + ph)) * -0.18 : 0;
+  const blink = ((time + seed * 3.7) % 4.2) > 4.06;
+
+  ctx.save();
+  ctx.translate(x + tremble, y);
+  ctx.scale(flip ? -scale : scale, scale);
+
+  ctx.fillStyle = 'rgba(31,18,14,0.18)';
+  ctx.beginPath();
+  ctx.ellipse(2, 19, 22, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (sick) {
+    ctx.fillStyle = 'rgba(255,43,43,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 27, 19, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Back legs
+  ctx.fillStyle = shade;
+  ctx.strokeStyle = line;
+  ctx.lineWidth = 1.2;
+  for (const [lx, ly] of [[-9, 5], [10, 4]] as [number, number][]) {
+    ctx.beginPath();
+    ctx.roundRect(lx - 2, ly, 5, 13, 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#3B2B22';
+    ctx.beginPath();
+    ctx.ellipse(lx + 0.5, ly + 13, 2.8, 1.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = shade;
+  }
+
+  // Tail
+  ctx.save();
+  ctx.translate(20, -4);
+  ctx.rotate(tailAng);
+  ctx.strokeStyle = shade;
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(7, 4, 4, 12);
+  ctx.stroke();
+  ctx.fillStyle = line;
+  ctx.beginPath();
+  ctx.ellipse(4, 13.5, 2.6, 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Body
+  ctx.fillStyle = coat;
+  ctx.strokeStyle = line;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.ellipse(2, -1, 19, 12.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Highlight & cream spot
+  ctx.fillStyle = topHi;
+  ctx.beginPath();
+  ctx.ellipse(2, -8, 12, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,244,220,0.72)';
+  ctx.beginPath();
+  ctx.ellipse(5, -4, 5.5, 3.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Front legs
+  for (const [lx, ly] of [[-13, 4], [7, 5]] as [number, number][]) {
+    ctx.fillStyle = coat;
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(lx - 2, ly, 5, 14, 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#3B2B22';
+    ctx.beginPath();
+    ctx.ellipse(lx + 0.5, ly + 14, 2.8, 1.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Rigged grazing head
+  ctx.save();
+  ctx.translate(-15, -5);
+  ctx.rotate(headRot);
+
+  // Ears
+  ctx.fillStyle = shade;
+  ctx.strokeStyle = line;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.ellipse(-7, -5, 6, 2.5, sick ? 0.45 : -0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(9, -5, 6, 2.5, sick ? -0.45 : 0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Horns
+  ctx.fillStyle = '#FFFDF5';
+  ctx.beginPath();
+  ctx.moveTo(-4, -8);
+  ctx.quadraticCurveTo(-9, -16, -2, -15);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(8, -8);
+  ctx.quadraticCurveTo(13, -16, 6, -15);
+  ctx.closePath();
+  ctx.fill();
+
+  // Skull
+  ctx.fillStyle = coat;
+  ctx.strokeStyle = line;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.roundRect(-8, -12, 19, 17, 7);
+  ctx.fill();
+  ctx.stroke();
+
+  // Snout
+  ctx.fillStyle = snout;
+  ctx.strokeStyle = '#C79494';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.ellipse(1.5, 5.5, 9, 5.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#9E6A6A';
+  ctx.beginPath();
+  ctx.arc(-2, 5.5, 1.2, 0, Math.PI * 2);
+  ctx.arc(5, 5.5, 1.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eyes
+  if (sick) {
+    ctx.strokeStyle = '#2B1B1A';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-4, -4);
+    ctx.lineTo(-1, -1);
+    ctx.moveTo(-1, -4);
+    ctx.lineTo(-4, -1);
+    ctx.moveTo(4, -4);
+    ctx.lineTo(7, -1);
+    ctx.moveTo(7, -4);
+    ctx.lineTo(4, -1);
+    ctx.stroke();
+  } else if (blink) {
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-4.5, -2);
+    ctx.lineTo(0, -2);
+    ctx.moveTo(3, -2);
+    ctx.lineTo(7.5, -2);
+    ctx.stroke();
+  } else {
+    for (const ex of [-2.2, 5.4]) {
+      ctx.fillStyle = '#FFF';
+      ctx.beginPath();
+      ctx.arc(ex, -2.2, 3.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1F1815';
+      ctx.beginPath();
+      ctx.arc(ex, -1.6, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFF';
+      ctx.beginPath();
+      ctx.arc(ex - 0.5, -2.1, 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  if (sick) {
+    const a = time * 4;
+    ctx.fillStyle = '#FFD166';
+    ctx.beginPath();
+    ctx.arc(-15 + Math.cos(a) * 9, -27 + Math.sin(a) * 3, 2.2, 0, Math.PI * 2);
+    ctx.arc(-15 + Math.cos(a + Math.PI) * 9, -27 + Math.sin(a + Math.PI) * 3, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FFF8EC';
+    ctx.strokeStyle = '#D92626';
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(-24, -39, 18, 8);
+    ctx.strokeRect(-24, -39, 18, 8);
+    ctx.strokeStyle = '#D92626';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-18, -35);
+    ctx.lineTo(-12, -35);
+    ctx.moveTo(-15, -38);
+    ctx.lineTo(-15, -32);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+export function drawTractor(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number, time: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = 'rgba(0,0,0,0.16)';
+  ctx.beginPath();
+  ctx.ellipse(0, 14, 22, 6.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const bounce = Math.sin(time * 14) * 0.9;
+  ctx.translate(0, bounce);
+
+  // Orange plow harrow
+  ctx.strokeStyle = '#E06224';
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-21, 6);
+  ctx.lineTo(-27, 13);
+  ctx.moveTo(-17, 8);
+  ctx.lineTo(-23, 15);
+  ctx.moveTo(-23, 6);
+  ctx.lineTo(-14, 6);
+  ctx.stroke();
+
+  // Exhaust
+  ctx.fillStyle = '#4A4A4A';
+  ctx.fillRect(9, -20, 3.5, 11);
+
+  // Cab & hood
+  ctx.fillStyle = '#D92B2B';
+  ctx.strokeStyle = '#8C1818';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(-11, -19, 14, 14, 2.5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#BFE9FF';
+  ctx.fillRect(-8, -16, 8.5, 7);
+
+  ctx.fillStyle = '#E63939';
+  ctx.beginPath();
+  ctx.roundRect(-12, -7, 28, 10, 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#D8E0E8';
+  ctx.fillRect(13, -4, 3, 6);
+
+  // Rotating wheels
+  for (const [wx, wy, wr] of [[-8, 6, 9], [12, 8.5, 5]] as [number, number, number][]) {
+    ctx.save();
+    ctx.translate(wx, wy);
+    ctx.rotate(time * 6);
+    ctx.fillStyle = '#2A2626';
+    ctx.beginPath();
+    ctx.arc(0, 0, wr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#888';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-wr + 2, 0);
+    ctx.lineTo(wr - 2, 0);
+    ctx.moveTo(0, -wr + 2);
+    ctx.lineTo(0, wr - 2);
+    ctx.stroke();
+    ctx.fillStyle = '#C4C4C4';
+    ctx.beginPath();
+    ctx.arc(0, 0, wr * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}

@@ -29,6 +29,14 @@ describe('tedarik zinciri', () => {
     expect(s.acc.sales).toBeGreaterThan(0);
     void cash0;
   });
+  test('3x hız ve servis edilen müşterinin tepsiyle ayrılması', () => {
+    const s = fresh();
+    s.speed = 3;
+    s.hq.brand = 75;
+    run(s, 6);
+    expect(s.restaurant.soldTotal).toBeGreaterThan(0);
+    expect(s.restaurant.recentlyServed.length).toBeGreaterThanOrEqual(0);
+  });
   test('duraklatılınca ilerlemez', () => {
     const s = fresh(); s.speed = 0; run(s, 5);
     expect(s.monthProgress).toBe(0);

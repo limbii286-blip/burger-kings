@@ -1,0 +1,23 @@
+{
+  "appId": "com.burgerkralligi.game",
+  "productName": "Burger Krallığı",
+  "directories": {
+    "output": "release"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/**/*",
+    "package.json"
+  ],
+  "mac": {
+    "category": "public.app-category.simulation-games",
+    "target": ["dmg", "zip"]
+  },
+  "win": {
+    "target": ["nsis", "portable"]
+  },
+  "linux": {
+    "category": "Game",
+    "target": ["AppImage"]
+  }
+}

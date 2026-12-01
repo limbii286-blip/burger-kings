@@ -1,5 +1,5 @@
 export type SectionId = 'agriculture' | 'feedlot' | 'restaurant' | 'hq';
-export type GameSpeed = 0 | 1 | 2;
+export type GameSpeed = 0 | 1 | 2 | 3;
 export type TileKind = 'empty' | 'soy' | 'pasture' | 'forest' | 'park' | 'village_locked' | 'barren';
 
 export interface FarmTile {
@@ -40,6 +40,14 @@ export interface Customer {
   desk: number; // 0..2
   patience: number; // saniye kalan
   seed: number;
+  walkProgress: number; // 0..1 geliş animasyonu
+}
+
+export interface ServedCustomer {
+  id: number;
+  desk: number;
+  seed: number;
+  age: number; // saniye (tepsiyle uzaklaşma)
 }
 
 export interface Coin {
@@ -54,6 +62,7 @@ export interface RestaurantState {
   burgers: number;
   staff: StaffSlot[]; // 0-2 cooks, 3-5 cashiers
   customers: Customer[];
+  recentlyServed: ServedCustomer[];
   coins: Coin[];
   arrivalTimer: number;
   soldThisMonth: number;
