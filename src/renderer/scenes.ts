@@ -599,7 +599,7 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
     const sick = c.idx < f.sickCows;
     const cs: Sel = { k: 'cow', index: c.idx, sick };
     const fatness = sick ? 0.15 : c.idx === 0 ? Math.min(1, 0.45 + f.progress * 0.55) : Math.max(0.2, 0.6 - c.idx * 0.04 + f.progress * 0.25);
-    drawCow(ctx, { x: c.x, y: c.y, scale: 0.9, sick, flip: false, fatness, time, seed: c.idx * 0.9, active: s.speed > 0 });
+    drawCow(ctx, { x: c.x, y: c.y, scale: 0.98, sick, flip: false, fatness, time, seed: c.idx * 0.9, active: s.speed > 0 });
     if (!sick) {
       ctx.fillStyle = 'rgba(0,0,0,0.34)';
       ctx.beginPath();
@@ -618,8 +618,8 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
   // Corridor Farmer
   const fY = 322;
   drawPerson(ctx, {
-    x: 475, y: fY, scale: 1.12, shirt: '#F07830', shirtShade: '#B85314', pants: '#5C3D2E',
-    apron: true, hair: '#6E3E22', hairEdge: '#422311', mood: f.sickCows > 0 ? 20 : 85, time,
+    x: 475, y: fY, scale: 1.15, shirt: '#F07830', shirtShade: '#B85314', pants: '#355B8C',
+    overalls: true, hat: 'straw', hair: '#6E3E22', hairEdge: '#422311', mood: f.sickCows > 0 ? 20 : 85, time,
   });
   if (f.sickCows > 0) {
     const wb = Math.sin(time * 8) * 2;
@@ -644,7 +644,7 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
     const sick = c.idx < f.sickCows;
     const cs: Sel = { k: 'cow', index: c.idx, sick };
     const fatness = sick ? 0.15 : c.idx === 0 ? Math.min(1, 0.45 + f.progress * 0.55) : Math.max(0.2, 0.6 - c.idx * 0.04 + f.progress * 0.25);
-    drawCow(ctx, { x: c.x, y: c.y, scale: 0.9, sick, flip: false, fatness, time, seed: c.idx * 0.9, active: s.speed > 0 });
+    drawCow(ctx, { x: c.x, y: c.y, scale: 0.98, sick, flip: false, fatness, time, seed: c.idx * 0.9, active: s.speed > 0 });
     if (!sick) {
       ctx.fillStyle = 'rgba(0,0,0,0.34)';
       ctx.beginPath();
@@ -870,7 +870,7 @@ function drawRestaurant(ctx: CanvasRenderingContext2D, s: GameState, time: numbe
     const st = r.staff[i];
     if (st.hired) {
       drawPerson(ctx, {
-        x: x + 132, y: y + 32, scale: 0.96, shirt: '#E8622E', shirtShade: '#AD3E14',
+        x: x + 132, y: y + 32, scale: 1.04, shirt: '#E8622E', shirtShade: '#AD3E14',
         apron: true, hair: '#543322', hairEdge: '#301A0F', hat: 'chef', mood: st.morale,
         strike: st.onStrike, anim: s.speed > 0 && r.patties > 0 && !st.onStrike ? 'cook' : 'idle',
         seed: i * 0.41, time,
@@ -948,7 +948,7 @@ function drawRestaurant(ctx: CanvasRenderingContext2D, s: GameState, time: numbe
     const busy = r.customers.some(c => c.desk === i);
     if (st.hired) {
       drawPerson(ctx, {
-        x: x + 26, y: y + 18, scale: 0.96, shirt: '#DF3232', shirtShade: '#991B1B',
+        x: x + 26, y: y + 18, scale: 1.04, shirt: '#DF3232', shirtShade: '#991B1B',
         apron: true, hair: '#4A2C2A', hairEdge: '#261412', hat: 'visor', mood: st.morale,
         strike: st.onStrike, anim: s.speed > 0 && busy && !st.onStrike ? 'serve' : 'idle',
         seed: i * 0.55, time,
@@ -1040,7 +1040,7 @@ function drawRestaurant(ctx: CanvasRenderingContext2D, s: GameState, time: numbe
   const mx = 315 + mOff;
   const my = 415 - mOff * 0.48;
   drawPerson(ctx, {
-    x: mx, y: my, scale: 1.12, shirt: '#FFFFFF', shirtShade: '#CFD6DC', pants: '#283038',
+    x: mx, y: my, scale: 1.18, shirt: '#FFFFFF', shirtShade: '#CFD6DC', pants: '#283038',
     tie: '#D92B2B', hair: '#2C221E', hairEdge: '#140E0C', mood: 85,
     anim: s.speed > 0 ? 'walk' : 'idle', time,
   });
