@@ -12,7 +12,7 @@ export interface RadialAction {
 }
 
 interface RadialMenuProps {
-  anchor: { x: number; y: number };
+  anchor: { leftPct: number; topPct: number };
   actions: RadialAction[];
   onHover: (a: RadialAction | null) => void;
 }
@@ -20,15 +20,11 @@ interface RadialMenuProps {
 export function RadialMenu({ anchor, actions, onHover }: RadialMenuProps) {
   if (actions.length === 0) return null;
 
-  // Convert logical 1000x570 scene coordinates into stage percentages (scene occupies top 89% height)
-  const rawLeft = (anchor.x / 1000) * 100;
-  const rawTop = (anchor.y / 570) * 89;
-  const cx = Math.max(14, Math.min(86, rawLeft));
-  const cy = Math.max(16, Math.min(72, rawTop));
+  const cx = Math.max(12, Math.min(88, anchor.leftPct));
+  const cy = Math.max(16, Math.min(72, anchor.topPct));
 
   const n = actions.length;
-  const radiusX = n <= 2 ? 6.5 : 8.2;
-  const radiusY = n <= 2 ? 10.2 : 12.8;
+  const radiusEm = n <= 2 ? 4.4 : 5.4;
 
   return (
     <>
@@ -38,14 +34,18 @@ export function RadialMenu({ anchor, actions, onHover }: RadialMenuProps) {
             ? -Math.PI / 2
             : n === 2
               ? -Math.PI * 0.72 + i * (Math.PI * 0.44)
-              : -Math.PI * 0.88 + (i / (n - 1)) * (Math.PI * 0.96);
-        const left = cx + Math.cos(angle) * radiusX;
-        const top = cy + Math.sin(angle) * radiusY;
+              : -Math.PI * 0.92 + (i / (n - 1)) * (Math.PI * 1.04);
+        const dx = (Math.cos(angle) * radiusEm).toFixed(2);
+        const dy = (Math.sin(angle) * radiusEm).toFixed(2);
         return (
           <button
             key={a.key}
             className={`act radial-btn ${a.active ? 'active' : ''}`}
-            style={{ left: `${left}%`, top: `${top}%`, position: 'absolute' }}
+            style={{
+              left: `calc(${cx.toFixed(2)}% + ${dx}em)`,
+              top: `calc(${cy.toFixed(2)}% + ${dy}em)`,
+              position: 'absolute',
+            }}
             disabled={a.disabled}
             onClick={e => {
               e.stopPropagation();

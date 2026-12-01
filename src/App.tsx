@@ -61,10 +61,10 @@ const SEASON_ICON = {
   autumn: <MapleLeafIcon size={20} />,
 };
 const dockPos = [
-  { l: 1.4, b: 17.5 },
-  { l: 7.4, b: 16.5 },
-  { l: 13.4, b: 13.5 },
-  { l: 18.8, b: 8.6 },
+  { l: 5.3, b: 62.2 },
+  { l: 27.9, b: 58.7 },
+  { l: 50.6, b: 48.0 },
+  { l: 70.9, b: 30.6 },
 ];
 
 export default function App() {
@@ -72,7 +72,7 @@ export default function App() {
   const ref = useRef(s);
   const burstRef = useRef<((x: number, y: number) => void) | null>(null);
   const [sel, setSel] = useState<Sel>(null);
-  const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
+  const [anchor, setAnchor] = useState<{ leftPct: number; topPct: number; x: number; y: number } | null>(null);
   const [modal, setModal] = useState<ModalId>(null);
   const [tPage, setTPage] = useState(0);
   const [hover, setHover] = useState<RadialAction | null>(null);
@@ -161,6 +161,18 @@ export default function App() {
     const el = stageWrapRef.current;
     el.scrollTo({ left: Math.max(0, (el.scrollWidth - el.clientWidth) / 2), behavior: 'smooth' });
   }, [portraitPan]);
+
+  useEffect(() => {
+    const onOrient = () => {
+      if (window.innerWidth > window.innerHeight) setPortraitPan(false);
+    };
+    window.addEventListener('resize', onOrient);
+    window.addEventListener('orientationchange', onOrient);
+    return () => {
+      window.removeEventListener('resize', onOrient);
+      window.removeEventListener('orientationchange', onOrient);
+    };
+  }, []);
 
   useEffect(() => {
     if (!achToast) return;
@@ -407,7 +419,7 @@ export default function App() {
           setHover(null);
           if (hit) {
             setSel(hit.sel);
-            setAnchor({ x: hit.anchorX, y: hit.anchorY });
+            setAnchor({ leftPct: hit.stageLeftPct, topPct: hit.stageTopPct, x: hit.anchorX, y: hit.anchorY });
           } else {
             setSel(null);
             setAnchor(null);
@@ -467,19 +479,21 @@ export default function App() {
         )}
       </div>
 
-      <svg className="dock-svg" viewBox="0 0 265 180" preserveAspectRatio="none">
-        <path d="M0,2 Q190,6 262,180 L0,180 Z" fill="#d62828" stroke="#8e171d" strokeWidth="4" />
-        <path d="M0,12 Q180,16 250,180" fill="none" stroke="#ffd166" strokeWidth="2.5" opacity=".7" />
-      </svg>
+      <div className="dock-group">
+        <svg className="dock-svg" viewBox="0 0 265 180" preserveAspectRatio="none">
+          <path d="M0,2 Q190,6 262,180 L0,180 Z" fill="#d62828" stroke="#8e171d" strokeWidth="4" />
+          <path d="M0,12 Q180,16 250,180" fill="none" stroke="#ffd166" strokeWidth="2.5" opacity=".7" />
+        </svg>
 
-      {SECTIONS.map((x, i) => (
-        <button key={x.id} className={`secbtn ${s.section === x.id ? 'on' : ''}`} title={`${x.name} (${i + 1})`} onClick={() => pickSection(x.id)}
-          style={{ left: `${dockPos[i].l}%`, bottom: `${dockPos[i].b}%`, position: 'absolute' }}>
-          {x.icon}{alerts[x.id] !== 'none' && <span className={`alert ${alerts[x.id]}`} />}
-        </button>
-      ))}
-      <button className="menubtn" onClick={openMenu}>MENÜ</button>
-      <div className={`cash ${cashFlash}`} style={{ color: s.cash < 0 ? '#ff9a9a' : undefined }}>{fmt(displayCash)}</div>
+        {SECTIONS.map((x, i) => (
+          <button key={x.id} className={`secbtn ${s.section === x.id ? 'on' : ''}`} title={`${x.name} (${i + 1})`} onClick={() => pickSection(x.id)}
+            style={{ left: `${dockPos[i].l}%`, bottom: `${dockPos[i].b}%`, position: 'absolute' }}>
+            {x.icon}{alerts[x.id] !== 'none' && <span className={`alert ${alerts[x.id]}`} />}
+          </button>
+        ))}
+        <button className="menubtn" onClick={openMenu}>MENÜ</button>
+        <div className={`cash ${cashFlash}`} style={{ color: s.cash < 0 ? '#ff9a9a' : undefined }}>{fmt(displayCash)}</div>
+      </div>
 
       {achToast && (
         <div className="steam-ach">
@@ -513,7 +527,7 @@ export default function App() {
       {modal === 'budget' && <Budget s={s} onClose={() => setModal(null)} />}
       {s.screen === 'gameover' && <GameOver s={s} onRestart={startNew} />}
       {playing && s.monthIndex === 0 && s.monthProgress === 0 && s.speed === 0 && modal === null && (
-        <div className="toasts" style={{ top: '45%' }}><div className="toast">Başlamak için 1x tuşuna bas!</div></div>
+        <div className="start-hint"><div className="toast">Başlamak için 1x tuşuna bas!</div></div>
       )}
     </div>
     </div>

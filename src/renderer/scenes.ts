@@ -165,7 +165,7 @@ function drawFurrows(ctx: CanvasRenderingContext2D, x: number, y: number, pts: [
 function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: number, sel: Sel, hover: Sel, ps: ParticleSystem) {
   const tex = getTextures(ctx);
   ctx.fillStyle = tex.meadow;
-  ctx.fillRect(0, 0, 1000, 570);
+  ctx.fillRect(-450, -150, 1900, 870);
 
   // Subtle meadow patches
   ctx.fillStyle = 'rgba(115, 165, 62, 0.35)';
@@ -183,13 +183,14 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
   ctx.fill();
 
   // Upper-right rainforest canopy
-  poly(ctx, [[220, 0], [1000, 0], [1000, 360], [790, 260]], '#5D8436');
+  poly(ctx, [[220, -150], [1450, -150], [1450, 560], [790, 260]], '#5D8436');
   const trees: [number, number][] = [
-    [280, 26], [350, 20], [420, 32], [490, 18], [560, 28], [630, 16], [700, 30], [770, 20], [840, 28], [910, 18], [970, 32],
-    [380, 62], [460, 56], [535, 68], [610, 54], [685, 66], [760, 58], [835, 70], [910, 56], [975, 72],
-    [510, 102], [590, 96], [670, 108], [750, 100], [825, 114], [900, 102], [965, 116],
-    [680, 148], [760, 145], [840, 156], [920, 148], [975, 162],
-    [820, 205], [895, 198], [965, 212], [875, 258], [950, 255], [935, 310],
+    [280, 26], [350, 20], [420, 32], [490, 18], [560, 28], [630, 16], [700, 30], [770, 20], [840, 28], [910, 18], [970, 32], [1045, 22], [1120, 30], [1200, 18], [1285, 28], [1365, 22],
+    [380, 62], [460, 56], [535, 68], [610, 54], [685, 66], [760, 58], [835, 70], [910, 56], [975, 72], [1055, 64], [1135, 72], [1220, 60], [1305, 70], [1385, 62],
+    [510, 102], [590, 96], [670, 108], [750, 100], [825, 114], [900, 102], [965, 116], [1045, 106], [1125, 118], [1210, 106], [1295, 118], [1375, 110],
+    [680, 148], [760, 145], [840, 156], [920, 148], [975, 162], [1055, 152], [1140, 164], [1225, 154], [1310, 166],
+    [820, 205], [895, 198], [965, 212], [1045, 204], [1130, 214], [1215, 204], [1300, 216],
+    [875, 258], [950, 255], [935, 310], [1035, 260], [1120, 268], [1205, 260], [1290, 270],
   ];
   trees.forEach(([tx, ty], i) => drawRainforest(ctx, tx, ty, 0.9 + (i % 3) * 0.12));
 
@@ -197,30 +198,30 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
   const surf = Math.sin(time * 2.2) * 5;
   ctx.fillStyle = '#F2E09C';
   ctx.beginPath();
-  ctx.moveTo(680, 570);
-  ctx.quadraticCurveTo(810, 455, 1000, 365);
-  ctx.lineTo(1000, 570);
+  ctx.moveTo(540, 720);
+  ctx.quadraticCurveTo(810, 455, 1450, 165);
+  ctx.lineTo(1450, 720);
   ctx.closePath();
   ctx.fill();
 
   ctx.fillStyle = '#FFFDF5';
   ctx.beginPath();
-  ctx.moveTo(750 + surf, 570);
-  ctx.quadraticCurveTo(860 + surf, 478, 1000, 404 + surf * 0.5);
-  ctx.lineTo(1000, 570);
+  ctx.moveTo(610 + surf, 720);
+  ctx.quadraticCurveTo(860 + surf, 478, 1450, 204 + surf * 0.5);
+  ctx.lineTo(1450, 720);
   ctx.closePath();
   ctx.fill();
 
   ctx.fillStyle = '#4B8EC2';
   ctx.beginPath();
-  ctx.moveTo(775 + surf * 0.7, 570);
-  ctx.quadraticCurveTo(875 + surf * 0.7, 490, 1000, 420 + surf * 0.4);
-  ctx.lineTo(1000, 570);
+  ctx.moveTo(635 + surf * 0.7, 720);
+  ctx.quadraticCurveTo(875 + surf * 0.7, 490, 1450, 220 + surf * 0.4);
+  ctx.lineTo(1450, 720);
   ctx.closePath();
   ctx.fill();
 
   // Yeşilköy colonial town
-  const townPts: [number, number][] = [[0, 0], [245, 0], [245, 65], [110, 165], [0, 220]];
+  const townPts: [number, number][] = [[-450, -150], [245, -150], [245, 65], [110, 165], [-450, 445]];
   poly(ctx, townPts, '#BFC2C4');
   // Colonial cottage
   ctx.save();
@@ -392,9 +393,9 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
   const fill = Math.min(1, f.fodder / 400);
 
   ctx.fillStyle = tex.barn;
-  ctx.fillRect(0, 0, 1000, 570);
-  poly(ctx, [[0, 0], [440, 0], [440, 130], [0, 320]], '#EFEFEF');
-  poly(ctx, [[440, 0], [1000, 0], [1000, 260], [440, 130]], '#E3E3E3');
+  ctx.fillRect(-450, -150, 1900, 870);
+  poly(ctx, [[-450, -150], [440, -150], [440, 130], [-450, 514]], '#EFEFEF');
+  poly(ctx, [[440, -150], [1450, -150], [1450, 364], [440, 130]], '#E3E3E3');
   ctx.strokeStyle = '#C8C8C8';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
@@ -566,8 +567,8 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
   else if (sameSel(hover, { k: 'silo' })) drawSelectionPoly(ctx, [[46, 34], [264, 34], [264, 304], [46, 304]], true);
 
   // Köfte-Matik + Conveyor
-  poly(ctx, [[480, 55], [995, 295], [995, 350], [480, 110]], '#DCDCDC');
-  poly(ctx, [[480, 110], [995, 350], [995, 365], [480, 125]], '#BEBEBE');
+  poly(ctx, [[480, 55], [1450, 506], [1450, 561], [480, 110]], '#DCDCDC');
+  poly(ctx, [[480, 110], [1450, 561], [1450, 576], [480, 125]], '#BEBEBE');
   poly(ctx, [[590, 10], [685, 0], [740, 26], [740, 108], [665, 146], [590, 110]], '#E87424');
   poly(ctx, [[590, 26], [665, 64], [665, 146], [590, 110]], '#D1621B');
   poly(ctx, [[665, 64], [740, 26], [740, 108], [665, 146]], '#B85314');
@@ -604,19 +605,19 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
   poly(ctx, [[748, 108], [775, 120], [775, 154], [748, 142]], '#4A2612');
 
   // Conveyor belt
-  const beltPoly: [number, number][] = [[760, 152], [1000, 264], [955, 294], [715, 182]];
+  const beltPoly: [number, number][] = [[760, 152], [1450, 474], [1405, 504], [715, 182]];
   poly(ctx, beltPoly, '#733D1E');
-  poly(ctx, [[715, 182], [955, 294], [955, 308], [715, 196]], '#4F2812');
+  poly(ctx, [[715, 182], [1405, 504], [1405, 518], [715, 196]], '#4F2812');
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(755, 148);
-  ctx.lineTo(1000, 262);
-  ctx.lineTo(955, 296);
+  ctx.lineTo(1450, 472);
+  ctx.lineTo(1405, 506);
   ctx.lineTo(710, 182);
   ctx.closePath();
   ctx.clip();
   const shift = s.speed > 0 && f.cows > 0 ? (time * 50) % 56 : 0;
-  for (let k = 0; k < 5; k++) {
+  for (let k = 0; k < 13; k++) {
     const px = 745 + k * 56 + shift;
     const py = 162 + k * 26 + shift * (26 / 56);
     drawPattyMini(ctx, px, py, 0.85);
@@ -638,21 +639,21 @@ function drawRestaurant(ctx: CanvasRenderingContext2D, s: GameState, time: numbe
   const r = s.restaurant;
 
   ctx.fillStyle = tex.diner;
-  ctx.fillRect(0, 0, 1000, 570);
+  ctx.fillRect(-450, -150, 1900, 870);
 
   // Diagonal sunlit shafts
   ctx.fillStyle = 'rgba(255, 250, 225, 0.22)';
-  poly(ctx, [[640, 0], [840, 0], [500, 570], [280, 570]], 'rgba(255, 250, 225, 0.22)');
+  poly(ctx, [[640, -150], [840, -150], [500, 720], [280, 720]], 'rgba(255, 250, 225, 0.22)');
 
   // Walls
-  poly(ctx, [[0, 0], [500, 0], [500, 15], [0, 255]], '#F2F2F2');
-  poly(ctx, [[500, 0], [1000, 0], [1000, 245], [500, 15]], '#E6E6E6');
+  poly(ctx, [[-450, -150], [500, -150], [500, 15], [-450, 471]], '#F2F2F2');
+  poly(ctx, [[500, -150], [1450, -150], [1450, 452], [500, 15]], '#E6E6E6');
   ctx.strokeStyle = '#9E1D22';
   ctx.lineWidth = 7;
   ctx.beginPath();
-  ctx.moveTo(0, 255);
+  ctx.moveTo(-450, 471);
   ctx.lineTo(500, 15);
-  ctx.lineTo(1000, 245);
+  ctx.lineTo(1450, 452);
   ctx.stroke();
 
   // Supply cabinet + red trays
@@ -946,7 +947,7 @@ function drawHeadquarters(ctx: CanvasRenderingContext2D, s: GameState, time: num
   const up = !last || last.net >= 0;
 
   ctx.fillStyle = '#76A83E';
-  ctx.fillRect(0, 0, 1000, 570);
+  ctx.fillRect(-450, -150, 1900, 870);
 
   // 1. Boardroom
   const boardPts: [number, number][] = [[100, 122], [395, -26], [882, 216], [588, 364]];
