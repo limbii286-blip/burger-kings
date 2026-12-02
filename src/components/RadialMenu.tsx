@@ -24,7 +24,7 @@ export function RadialMenu({ anchor, actions, onHover }: RadialMenuProps) {
   const cy = Math.max(16, Math.min(72, anchor.topPct));
 
   const n = actions.length;
-  const radiusEm = n <= 2 ? 4.4 : 5.4;
+  const radiusEm = n <= 2 ? 3.1 : 3.8;
 
   return (
     <>

@@ -13,8 +13,8 @@ describe('başlangıç', () => {
   test('geçerli durum', () => {
     const s = fresh();
     expect(s.cash).toBe(50000);
-    expect(s.tiles.length).toBe(36);
-    expect(s.tiles.filter(t => t.kind === 'village_locked').length).toBe(6);
+    expect(s.tiles.length).toBe(32);
+    expect(s.tiles.filter(t => t.kind === 'village_locked').length).toBe(4);
     expect(s.restaurant.staff.filter(x => x.hired).length).toBe(2);
   });
 });

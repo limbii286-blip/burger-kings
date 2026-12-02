@@ -140,9 +140,9 @@ function drawSelectionRing(ctx: CanvasRenderingContext2D, x: number, y: number, 
 // ============================================================================
 // 1. AGRICULTURE
 // ============================================================================
-const W = 160, H = 80;
-const tileX = (t: FarmTile) => 485 + (t.col - t.row) * (W / 2);
-const tileY = (t: FarmTile) => 68 + (t.col + t.row) * (H / 2);
+const W = 204, H = 102;
+const tileX = (t: FarmTile) => 490 + (t.col - t.row) * (W / 2);
+const tileY = (t: FarmTile) => 62 + (t.col + t.row) * (H / 2);
 const tilePts = (x: number, y: number, k = 1): [number, number][] => [
   [x, y - (H / 2) * k],
   [x + (W / 2) * k, y],
@@ -152,16 +152,16 @@ const tilePts = (x: number, y: number, k = 1): [number, number][] => [
 
 const HERDS: Record<number, [number, number][]> = {
   1: [[0, 2]],
-  2: [[-22, -4], [20, 4]],
-  3: [[-26, -6], [18, -8], [0, 11]],
-  4: [[-28, -6], [16, -9], [-12, 11], [24, 9]],
+  2: [[-28, -5], [26, 5]],
+  3: [[-34, -8], [22, -10], [0, 14]],
+  4: [[-36, -8], [22, -11], [-16, 14], [30, 11]],
 };
 
 const SOY_SPOTS: [number, number][] = [
-  [-36, -4], [-14, -14], [10, -22],
-  [-18, 4], [4, -5], [26, -12],
-  [2, 12], [24, 4], [42, -3],
-  [-30, 10], [18, 16],
+  [-44, -5], [-18, -18], [12, -28],
+  [-22, 5], [5, -6], [32, -15],
+  [2, 15], [30, 5], [52, -4],
+  [-38, 12], [22, 20],
 ];
 
 function drawRainforest(ctx: CanvasRenderingContext2D, x: number, y: number, s = 1, sway = 0) {
@@ -278,40 +278,39 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
   ctx.ellipse((cx1 + 540) % 1200 - 100, 430, 110, 38, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Upper-right rainforest canopy
-  poly(ctx, [[220, -150], [1450, -150], [1450, 560], [790, 260]], '#5D8436');
+  // Upper-right rainforest canopy (tucked into far corner so all 32 tiles stay unobstructed)
+  poly(ctx, [[480, -150], [1450, -150], [1450, 420], [920, 180]], '#5D8436');
   const trees: [number, number][] = [
-    [280, 26], [350, 20], [420, 32], [490, 18], [560, 28], [630, 16], [700, 30], [770, 20], [840, 28], [910, 18], [970, 32], [1045, 22], [1120, 30], [1200, 18], [1285, 28], [1365, 22],
-    [380, 62], [460, 56], [535, 68], [610, 54], [685, 66], [760, 58], [835, 70], [910, 56], [975, 72], [1055, 64], [1135, 72], [1220, 60], [1305, 70], [1385, 62],
-    [510, 102], [590, 96], [670, 108], [750, 100], [825, 114], [900, 102], [965, 116], [1045, 106], [1125, 118], [1210, 106], [1295, 118], [1375, 110],
-    [680, 148], [760, 145], [840, 156], [920, 148], [975, 162], [1055, 152], [1140, 164], [1225, 154], [1310, 166],
-    [820, 205], [895, 198], [965, 212], [1045, 204], [1130, 214], [1215, 204], [1300, 216],
-    [875, 258], [950, 255], [935, 310], [1035, 260], [1120, 268], [1205, 260], [1290, 270],
+    [540, -10], [630, -16], [720, -12], [810, -18], [900, -12], [990, -18], [1080, -12], [1170, -18], [1260, -12], [1350, -16],
+    [680, 26], [770, 22], [860, 28], [950, 22], [1040, 28], [1130, 22], [1220, 28], [1310, 22], [1390, 26],
+    [820, 74], [905, 68], [990, 76], [1075, 70], [1160, 78], [1245, 72], [1330, 78],
+    [940, 128], [1025, 124], [1110, 132], [1195, 126], [1280, 134], [1365, 128],
+    [1045, 184], [1130, 180], [1215, 188], [1300, 182],
   ];
   trees.forEach(([tx, ty], i) => drawRainforest(ctx, tx, ty, 0.9 + (i % 3) * 0.12, Math.sin(time * 1.4 + i) * 0.025));
 
-  // Animated shimmering beach surf & ocean
+  // Animated shimmering beach surf & ocean (far lower-right corner)
   const surf = Math.sin(time * 2.2) * 5;
   ctx.fillStyle = '#F2E09C';
   ctx.beginPath();
-  ctx.moveTo(540, 720);
-  ctx.quadraticCurveTo(810, 455, 1450, 165);
+  ctx.moveTo(650, 720);
+  ctx.quadraticCurveTo(880, 505, 1450, 235);
   ctx.lineTo(1450, 720);
   ctx.closePath();
   ctx.fill();
 
   ctx.fillStyle = '#FFFDF5';
   ctx.beginPath();
-  ctx.moveTo(610 + surf, 720);
-  ctx.quadraticCurveTo(860 + surf, 478, 1450, 204 + surf * 0.5);
+  ctx.moveTo(715 + surf, 720);
+  ctx.quadraticCurveTo(920 + surf, 526, 1450, 272 + surf * 0.5);
   ctx.lineTo(1450, 720);
   ctx.closePath();
   ctx.fill();
 
   ctx.fillStyle = '#4B8EC2';
   ctx.beginPath();
-  ctx.moveTo(635 + surf * 0.7, 720);
-  ctx.quadraticCurveTo(875 + surf * 0.7, 490, 1450, 220 + surf * 0.4);
+  ctx.moveTo(740 + surf * 0.7, 720);
+  ctx.quadraticCurveTo(935 + surf * 0.7, 538, 1450, 288 + surf * 0.4);
   ctx.lineTo(1450, 720);
   ctx.closePath();
   ctx.fill();
@@ -446,16 +445,16 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
         if (s.speed > 0 && Math.random() < 0.25) ps.spawn('chaff', tx - 14, ty + 8, 1);
       }
     } else if (t.kind === 'pasture') {
-      polyGrad(ctx, pts, x, y - 40, x, y + 40, '#8BC452', '#70A63C', '#5C8C2E', 1.2);
+      polyGrad(ctx, pts, x, y - 48, x, y + 48, '#8BC452', '#70A63C', '#5C8C2E', 1.2);
       ctx.strokeStyle = '#8C673E';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.moveTo(x - 66, y);
-      ctx.lineTo(x, y - 33);
-      ctx.lineTo(x + 66, y);
+      ctx.moveTo(x - 84, y);
+      ctx.lineTo(x, y - 42);
+      ctx.lineTo(x + 84, y);
       ctx.stroke();
       // Small water trough
-      poly(ctx, [[x - 36, y - 10], [x - 24, y - 16], [x - 16, y - 12], [x - 28, y - 6]], '#4DA8DA', '#5C4026', 1.2);
+      poly(ctx, [[x - 42, y - 12], [x - 28, y - 19], [x - 18, y - 14], [x - 32, y - 7]], '#4DA8DA', '#5C4026', 1.2);
       const g = Math.max(0, Math.min(1, t.cowGrowth ?? 0.15));
       const cowScale = 0.52 + g * 0.28;
       (HERDS[t.density] || HERDS[2]).forEach(([ox, oy], i) => {
@@ -498,21 +497,21 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
     if (t.kind === 'soy' || t.kind === 'pasture') {
       ctx.fillStyle = 'rgba(0,0,0,0.32)';
       ctx.beginPath();
-      ctx.roundRect(x - 28, y + 18, 56, 5, 2.5);
+      ctx.roundRect(x - 33, y + 25, 66, 5.5, 2.5);
       ctx.fill();
       ctx.fillStyle = t.fertility < 30 ? '#FF5252' : '#7CE843';
       ctx.beginPath();
-      ctx.roundRect(x - 28, y + 18, Math.max(4, (56 * t.fertility) / 100), 5, 2.5);
+      ctx.roundRect(x - 33, y + 25, Math.max(4, (66 * t.fertility) / 100), 5.5, 2.5);
       ctx.fill();
 
       const prog = t.kind === 'soy' ? s.monthProgress : Math.max(0, Math.min(1, t.cowGrowth ?? 0));
       ctx.fillStyle = 'rgba(0,0,0,0.32)';
       ctx.beginPath();
-      ctx.roundRect(x - 28, y + 24.5, 56, 4.5, 2);
+      ctx.roundRect(x - 33, y + 32, 66, 4.8, 2);
       ctx.fill();
       ctx.fillStyle = t.kind === 'soy' ? (p >= 0.8 ? '#FFA726' : '#FFD166') : '#4FC3F7';
       ctx.beginPath();
-      ctx.roundRect(x - 28, y + 24.5, Math.max(3, 56 * prog), 4.5, 2);
+      ctx.roundRect(x - 33, y + 32, Math.max(3, 66 * prog), 4.8, 2);
       ctx.fill();
     }
 

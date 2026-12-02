@@ -88,12 +88,14 @@ button { font: inherit; cursor: pointer; color: inherit; touch-action: manipulat
 @keyframes pop { from { transform: scale(.6); opacity: 0; } }
 .actions { position: absolute; right: 1.5%; bottom: 12.5%; display: flex; gap: .6em; z-index: 3; }
 .act {
-  width: 4.4em; height: 4.4em; border-radius: 50%; border: 3.5px solid #fff;
+  width: 3.15em; height: 3.15em; border-radius: 50%; border: 2.5px solid #fff;
   background: radial-gradient(circle at 30% 25%, #ffe58f, #ff9f43 70%, #d97218);
   font-size: 1em; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  box-shadow: 0 5px 0 #8e4a0a, 0 8px 14px #0004, inset 0 2px 3px #fff8; transition: filter .12s, box-shadow .12s; line-height: 1;
+  box-shadow: 0 3px 0 #8e4a0a, 0 5px 10px #0004, inset 0 2px 2px #fff8; transition: filter .12s, box-shadow .12s; line-height: 1;
 }
-.act span.i { display: flex; align-items: center; justify-content: center; } .act span.c { font-size: .72em; margin-top: 2px; font-family: 'Fredoka'; color: #4a2c2a; white-space: nowrap; }
+.act span.i { display: flex; align-items: center; justify-content: center; }
+.act span.i svg { width: 1.5em; height: 1.5em; }
+.act span.c { font-size: .62em; margin-top: 1px; font-family: 'Fredoka'; color: #4a2c2a; white-space: nowrap; }
 .act:hover { filter: brightness(1.12); box-shadow: 0 5px 0 #8e4a0a, 0 0 14px rgba(255, 226, 130, 0.55), inset 0 2px 3px #fff8; }
 .act.active { background: radial-gradient(circle at 30% 25%, #c2f988, #49a83a 75%, #2d7a22); box-shadow: 0 5px 0 #1e5616, 0 8px 14px #0004, inset 0 2px 3px #fff8; }
 .act:disabled { filter: grayscale(.8); opacity: .6; cursor: not-allowed; }
@@ -230,7 +232,7 @@ table { width: 100%; border-collapse: collapse; font-size: .9em; } td, th { padd
   }
   .timebox button { min-width: 28px; min-height: 26px; padding: .1em .45em; }
   .toasts { top: 6px; max-width: 42%; font-size: .88em; }
-  .act { width: 3.9em; height: 3.9em; }
+  .act { width: 3.0em; height: 3.0em; }
   .modal { padding: .85em 1.35em; max-height: 92dvh; max-width: 72%; min-width: 42%; border-width: 4px; }
   .modal h2 { font-size: 1.55em; margin-bottom: .25em; }
   .btn { padding: .48em .9em; margin: .32em 0; font-size: 1.08em; }

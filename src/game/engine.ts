@@ -18,18 +18,21 @@ export const defaultUpgrades = (): Record<UpgradeId, boolean> => ({
 
 // ---------- başlangıç ----------
 export function createInitialState(): GameState {
-  const kinds: TileKind[] = [
-    'forest', 'forest', 'forest', 'empty', 'empty', 'forest',
-    'empty', 'empty', 'soy', 'empty', 'empty', 'forest',
-    'empty', 'empty', 'pasture', 'empty', 'park', 'empty',
-    'village_locked', 'village_locked', 'empty', 'empty', 'empty', 'empty',
-    'village_locked', 'village_locked', 'village_locked', 'empty', 'park', 'empty',
-    'village_locked', 'empty', 'empty', 'empty', 'empty', 'forest',
+  const layout: [number, number, TileKind][] = [
+    [0, 0, 'empty'], [-1, 1, 'empty'],
+    [0, 1, 'empty'], [1, 0, 'forest'], [2, -1, 'forest'],
+    [0, 2, 'empty'], [1, 1, 'empty'], [2, 0, 'empty'], [3, -1, 'forest'],
+    [0, 3, 'village_locked'], [1, 2, 'soy'], [2, 1, 'pasture'], [3, 0, 'forest'],
+    [0, 4, 'village_locked'], [1, 3, 'village_locked'], [2, 2, 'empty'], [3, 1, 'empty'], [4, 0, 'forest'],
+    [1, 4, 'village_locked'], [2, 3, 'empty'], [3, 2, 'empty'], [4, 1, 'park'],
+    [1, 5, 'empty'], [2, 4, 'empty'], [3, 3, 'empty'], [4, 2, 'empty'], [5, 1, 'empty'],
+    [3, 4, 'empty'], [4, 3, 'park'], [5, 2, 'empty'],
+    [4, 4, 'empty'], [5, 3, 'empty'],
   ];
-  const tiles: FarmTile[] = kinds.map((kind, i) => ({
-    id: i,
-    row: Math.floor(i / 6),
-    col: i % 6,
+  const tiles: FarmTile[] = layout.map(([col, row, kind], id) => ({
+    id,
+    row,
+    col,
     kind,
     fertility: 100,
     density: kind === 'pasture' ? 2 : 1,
