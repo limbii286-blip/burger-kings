@@ -60,6 +60,19 @@ function drawAOStrip(
   poly(ctx, [[x0, y0], [x1, y1], [x1 + dx, y1 + dy], [x0 + dx, y0 + dy]], g);
 }
 
+function drawAccordionPipe(ctx: CanvasRenderingContext2D, x0: number, y0: number, cx: number, cy: number, x1: number, y1: number, r: number, steps = 11) {
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const mt = 1 - t;
+    const px = mt * mt * x0 + 2 * mt * t * cx + t * t * x1;
+    const py = mt * mt * y0 + 2 * mt * t * cy + t * t * y1;
+    ctx.fillStyle = i % 2 === 0 ? '#C45A16' : '#8C3B0C';
+    ctx.beginPath();
+    ctx.ellipse(px, py, r, r * 0.72, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 function drawPottedPlant(ctx: CanvasRenderingContext2D, x: number, y: number, s = 1) {
   ctx.save();
   ctx.translate(x, y);
@@ -84,35 +97,6 @@ function drawPottedPlant(ctx: CanvasRenderingContext2D, x: number, y: number, s 
     ctx.arc(lx, ly, r, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.restore();
-}
-
-function drawDinerTable(ctx: CanvasRenderingContext2D, x: number, y: number) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.fillStyle = 'rgba(30, 18, 12, 0.16)';
-  ctx.beginPath();
-  ctx.ellipse(0, 14, 24, 9, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // Chairs
-  for (const [cx, cy] of [[-20, 4], [20, -6]] as [number, number][]) {
-    ctx.fillStyle = '#D93829';
-    ctx.strokeStyle = '#8C1D14';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 7, 4, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-  // Pedestal + beveled tabletop
-  ctx.fillStyle = '#8C96A0';
-  ctx.fillRect(-2.5, -2, 5, 14);
-  polyGrad(ctx, [[0, -14], [24, -2], [0, 10], [-24, -2]], -20, -14, 20, 10, '#FFFDF8', '#E2DDD2', '#C2B8A8', 1.4);
-  // Cute ketchup/napkin holder
-  ctx.fillStyle = '#D92626';
-  ctx.fillRect(-3, -6, 3.5, 5.5);
-  ctx.fillStyle = '#F2C94C';
-  ctx.fillRect(1.5, -5.5, 3, 5);
   ctx.restore();
 }
 
@@ -561,17 +545,15 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
     ctx.lineTo(ox - 10, oy + 16);
     ctx.closePath();
     ctx.fill();
-    // Hay straw wisps inside trough
-    ctx.strokeStyle = '#C9A820';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    for (let h = 0; h < 12; h++) {
-      const hx = ox + 16 + h * 32;
-      const hy = oy + 10 + h * 14.5;
-      ctx.moveTo(hx, hy);
-      ctx.lineTo(hx + 9, hy + 2);
+    // Bumpy undulating yellow feed mounds
+    ctx.fillStyle = '#F7E76A';
+    for (let h = 0; h < 11; h++) {
+      const hx = ox + 16 + h * 36;
+      const hy = oy + 8 + h * 16.5;
+      ctx.beginPath();
+      ctx.ellipse(hx, hy, 18, 6.5, 0.42, 0, Math.PI * 2);
+      ctx.fill();
     }
-    ctx.stroke();
     ctx.strokeStyle = '#9BA4AE';
     ctx.lineWidth = 4;
     ctx.lineCap = 'round';
@@ -599,7 +581,7 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
     const sick = c.idx < f.sickCows;
     const cs: Sel = { k: 'cow', index: c.idx, sick };
     const fatness = sick ? 0.15 : c.idx === 0 ? Math.min(1, 0.45 + f.progress * 0.55) : Math.max(0.2, 0.6 - c.idx * 0.04 + f.progress * 0.25);
-    drawCow(ctx, { x: c.x, y: c.y, scale: 0.98, sick, flip: false, fatness, time, seed: c.idx * 0.9, active: s.speed > 0 });
+    drawCow(ctx, { x: c.x, y: c.y, scale: 1.02, sick, flip: false, fatness, time, seed: c.idx * 0.9, active: s.speed > 0 });
     if (!sick) {
       ctx.fillStyle = 'rgba(0,0,0,0.34)';
       ctx.beginPath();
@@ -616,10 +598,11 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
   drawPenTroughAndFence(386, 204);
 
   // Corridor Farmer
-  const fY = 322;
+  const fY = 318;
   drawPerson(ctx, {
-    x: 475, y: fY, scale: 1.15, shirt: '#F07830', shirtShade: '#B85314', pants: '#355B8C',
-    overalls: true, hat: 'straw', hair: '#6E3E22', hairEdge: '#422311', mood: f.sickCows > 0 ? 20 : 85, time,
+    x: 475, y: fY, scale: 1.28, shirt: '#F07830', shirtShade: '#B85314', pants: '#3B4856',
+    apron: true, pose: f.cows === 0 || f.sickCows > 0 ? 'panic' : 'clipboard',
+    hair: '#6E3E22', hairEdge: '#422311', mood: f.sickCows > 0 || f.cows === 0 ? 20 : 85, time,
   });
   if (f.sickCows > 0) {
     const wb = Math.sin(time * 8) * 2;
@@ -644,7 +627,7 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
     const sick = c.idx < f.sickCows;
     const cs: Sel = { k: 'cow', index: c.idx, sick };
     const fatness = sick ? 0.15 : c.idx === 0 ? Math.min(1, 0.45 + f.progress * 0.55) : Math.max(0.2, 0.6 - c.idx * 0.04 + f.progress * 0.25);
-    drawCow(ctx, { x: c.x, y: c.y, scale: 0.98, sick, flip: false, fatness, time, seed: c.idx * 0.9, active: s.speed > 0 });
+    drawCow(ctx, { x: c.x, y: c.y, scale: 1.02, sick, flip: false, fatness, time, seed: c.idx * 0.9, active: s.speed > 0 });
     if (!sick) {
       ctx.fillStyle = 'rgba(0,0,0,0.34)';
       ctx.beginPath();
@@ -660,24 +643,11 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
   }
   drawPenTroughAndFence(162, 307);
 
-  // Yem-Matik Silo & Vitamin Tank
-  ctx.strokeStyle = '#C45A16';
-  ctx.lineWidth = 20;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(52, 0);
-  ctx.lineTo(95, 55);
-  ctx.moveTo(135, 55);
-  ctx.lineTo(265, 0);
-  ctx.stroke();
-  ctx.strokeStyle = '#B85314';
-  ctx.lineWidth = 16;
-  ctx.beginPath();
-  ctx.moveTo(98, 270);
-  ctx.quadraticCurveTo(135, 292, 168, 312);
-  ctx.moveTo(235, 205);
-  ctx.quadraticCurveTo(295, 180, 392, 202);
-  ctx.stroke();
+  // Yem-Matik Silo & Vitamin Tank corrugated accordion pipes
+  drawAccordionPipe(ctx, 52, 0, 74, 28, 95, 55, 11, 6);
+  drawAccordionPipe(ctx, 135, 55, 200, 28, 265, 0, 11, 8);
+  drawAccordionPipe(ctx, 98, 270, 135, 292, 168, 312, 9, 7);
+  drawAccordionPipe(ctx, 235, 205, 295, 180, 392, 202, 9, 10);
 
   // Cast floor shadow under silo
   ctx.fillStyle = 'rgba(28, 18, 12, 0.2)';
@@ -754,6 +724,16 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
   ctx.beginPath();
   ctx.arc(654, 72, 4, 0, Math.PI * 2);
   ctx.fill();
+
+  // Rubber drive belt connecting the two rotating pulleys
+  ctx.strokeStyle = '#5C3118';
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.moveTo(608, 97);
+  ctx.lineTo(638, 78);
+  ctx.moveTo(621, 119);
+  ctx.lineTo(647, 93);
+  ctx.stroke();
 
   // Rotating drive wheels
   for (const [wx, wy, wr] of [[614, 108, 13], [642, 86, 9]] as [number, number, number][]) {
@@ -870,7 +850,7 @@ function drawRestaurant(ctx: CanvasRenderingContext2D, s: GameState, time: numbe
     const st = r.staff[i];
     if (st.hired) {
       drawPerson(ctx, {
-        x: x + 132, y: y + 32, scale: 1.04, shirt: '#E8622E', shirtShade: '#AD3E14',
+        x: x + 132, y: y + 32, scale: 1.24, shirt: '#3B66B8', shirtShade: '#264685',
         apron: true, hair: '#543322', hairEdge: '#301A0F', hat: 'chef', mood: st.morale,
         strike: st.onStrike, anim: s.speed > 0 && r.patties > 0 && !st.onStrike ? 'cook' : 'idle',
         seed: i * 0.41, time,
@@ -893,6 +873,8 @@ function drawRestaurant(ctx: CanvasRenderingContext2D, s: GameState, time: numbe
       ctx.stroke();
     }
 
+    // Corrugated patty chute pipe behind grill
+    drawAccordionPipe(ctx, x - 6, y - 38, x - 12, y - 16, x + 12, y + 6, 7, 7);
     polyGrad(ctx, [[x, y], [x + 250, y + 125], [x + 216, y + 142], [x - 34, y + 17]], x, y, x + 216, y + 142, '#DDE4EA', '#BAC4CE', '#8D97A2', 1.2);
     poly(ctx, [[x - 34, y + 17], [x + 216, y + 142], [x + 216, y + 168], [x - 34, y + 43]], '#9DA6AF');
     poly(ctx, [[x + 216, y + 142], [x + 250, y + 125], [x + 250, y + 151], [x + 216, y + 168]], '#7D858E');
@@ -920,7 +902,25 @@ function drawRestaurant(ctx: CanvasRenderingContext2D, s: GameState, time: numbe
     }
 
     if (st.hired && !st.onStrike && r.patties > 0) {
+      // Step-by-step animated burger assembly along the line!
+      const prog = s.speed > 0 ? (time * 0.55 + i * 0.33) % 1 : 0.4;
       drawPattyMini(ctx, x + 44, y + 32, 0.72);
+      // Bun + patty
+      const b1x = x + 78 + prog * 28, b1y = y + 48 + prog * 14;
+      ctx.fillStyle = '#E09A48';
+      ctx.beginPath();
+      ctx.ellipse(b1x, b1y + 2, 7.5, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      drawPattyMini(ctx, b1x, b1y, 0.55);
+      // Bun + patty + lettuce/tomato
+      const b2x = x + 122 + prog * 28, b2y = y + 70 + prog * 14;
+      drawPattyMini(ctx, b2x, b2y + 1, 0.55);
+      ctx.fillStyle = '#68B844';
+      ctx.fillRect(b2x - 7, b2y - 2, 14, 2);
+      ctx.fillStyle = '#E63B2E';
+      ctx.fillRect(b2x - 5, b2y - 3.5, 10, 1.8);
+      // Finished burger sliding out
+      drawBurgerMini(ctx, x + 168 + prog * 34, y + 92 + prog * 17, 0.65);
       if (s.speed > 0 && Math.random() < 0.08) ps.spawn('steam', x + 44, y + 24, 1);
       if (s.speed > 0 && Math.random() < 0.05) ps.spawn('spark', x + 44, y + 28, 1);
     }
@@ -931,9 +931,16 @@ function drawRestaurant(ctx: CanvasRenderingContext2D, s: GameState, time: numbe
     else if (sameSel(hover, thisSel)) drawSelectionPoly(ctx, linePoly, true);
   }
 
-  // Back cabinet row + soda dispensers
+  // Back cabinet row + recessed drawers + chrome fry warmers + soda dispensers
   poly(ctx, [[340, 315], [785, 92], [825, 112], [380, 335]], '#C4CCD4');
   poly(ctx, [[380, 335], [825, 112], [825, 152], [380, 375]], '#8C96A0');
+  for (let dr = 0; dr < 6; dr++) {
+    const dx = 418 + dr * 58;
+    const dy = 319 - dr * 29;
+    poly(ctx, [[dx, dy], [dx + 38, dy - 19], [dx + 38, dy + 7], [dx, dy + 26]], '#76808A');
+    ctx.fillStyle = '#32363B';
+    ctx.fillRect(dx + 16, dy - 4, 8, 2.5);
+  }
   poly(ctx, [[362, 268], [386, 256], [398, 262], [374, 274]], '#F04A4A');
   poly(ctx, [[362, 268], [374, 274], [374, 300], [362, 294]], '#B81D1D');
   poly(ctx, [[374, 274], [398, 262], [398, 288], [374, 300]], '#D92626');
@@ -948,9 +955,10 @@ function drawRestaurant(ctx: CanvasRenderingContext2D, s: GameState, time: numbe
     const busy = r.customers.some(c => c.desk === i);
     if (st.hired) {
       drawPerson(ctx, {
-        x: x + 26, y: y + 18, scale: 1.04, shirt: '#DF3232', shirtShade: '#991B1B',
-        apron: true, hair: '#4A2C2A', hairEdge: '#261412', hat: 'visor', mood: st.morale,
-        strike: st.onStrike, anim: s.speed > 0 && busy && !st.onStrike ? 'serve' : 'idle',
+        x: x + 26, y: y + 18, scale: 1.22, shirt: '#D92B2B', shirtShade: '#991B1B',
+        striped: true, skin: '#D99B66', apron: true, hair: '#3B2318', hairEdge: '#201008',
+        hat: 'visor', mood: st.morale, strike: st.onStrike,
+        anim: s.speed > 0 && busy && !st.onStrike ? 'serve' : 'idle',
         seed: i * 0.55, time,
       });
     } else {
@@ -979,12 +987,9 @@ function drawRestaurant(ctx: CanvasRenderingContext2D, s: GameState, time: numbe
   polyGrad(ctx, [[477, 374], [914, 154], [914, 200], [477, 420]], 477, 374, 914, 200, '#F58231', '#D15B12');
   poly(ctx, [[445, 358], [477, 374], [477, 420], [445, 404]], '#B84D0C');
 
-  // Cozy foreground dining tables & potted plants (clear of queues & manager)
+  // Potted plants along edges (keep foreground queue & manager path completely clear)
   drawPottedPlant(ctx, 946, 226, 0.95);
   drawPottedPlant(ctx, 210, 472, 1.0);
-  drawDinerTable(ctx, 792, 418);
-  drawDinerTable(ctx, 918, 362);
-  drawDinerTable(ctx, 646, 488);
 
   for (let i = 0; i < 3; i++) {
     const { x, y } = deskPos(i);
@@ -1035,13 +1040,15 @@ function drawRestaurant(ctx: CanvasRenderingContext2D, s: GameState, time: numbe
   drawBurgerMini(ctx, 402, 24, 0.85);
   ctx.restore();
 
-  // Pacing Manager
+  // Pacing Manager (panics with raised arms when queues pile up or stock runs dry!)
   const mOff = s.speed > 0 ? (Math.sin(time * 0.9) * 0.5 + 0.5) * 32 : 0;
   const mx = 315 + mOff;
   const my = 415 - mOff * 0.48;
+  const mgrPanic = r.customers.length >= 4 || (r.patties === 0 && r.burgers === 0);
   drawPerson(ctx, {
-    x: mx, y: my, scale: 1.18, shirt: '#FFFFFF', shirtShade: '#CFD6DC', pants: '#283038',
-    tie: '#D92B2B', hair: '#2C221E', hairEdge: '#140E0C', mood: 85,
+    x: mx, y: my, scale: 1.28, shirt: '#FFFFFF', shirtShade: '#CFD6DC', pants: '#283038',
+    tie: '#2B2D42', hair: '#2C221E', hairEdge: '#140E0C', mood: mgrPanic ? 20 : 85,
+    pose: mgrPanic ? 'panic' : 'front',
     anim: s.speed > 0 ? 'walk' : 'idle', time,
   });
   if (sameSel(sel, { k: 'manager' })) drawSelectionRing(ctx, mx, my - 3, 38, time);
@@ -1071,8 +1078,9 @@ function drawRestaurant(ctx: CanvasRenderingContext2D, s: GameState, time: numbe
       const [sh, shE] = C_SHIRTS[idx];
       const [hr, hrE] = C_HAIRS[(idx + 2) % 6];
       drawPerson(ctx, {
-        x: cx, y: cy, scale: 0.92, shirt: sh, shirtShade: shE, hair: hr, hairEdge: hrE,
+        x: cx, y: cy, scale: 1.18, shirt: sh, shirtShade: shE, hair: hr, hairEdge: hrE,
         hairStyle: C_STYLES[idx], mood: c.patience > 10 ? 80 : c.patience > 5 ? 45 : 15,
+        pose: 'back',
         glasses: idx === 3, anim: wp < 0.98 ? 'walk' : 'idle', seed: c.seed, time,
       });
       if (qi === 0 && wp > 0.8) {
@@ -1100,8 +1108,8 @@ function drawRestaurant(ctx: CanvasRenderingContext2D, s: GameState, time: numbe
     ctx.save();
     ctx.globalAlpha = Math.max(0, 1 - Math.max(0, t - 0.6) / 0.4);
     drawPerson(ctx, {
-      x: cx, y: cy, scale: 0.92, shirt: sh, shirtShade: shE, hair: hr, hairEdge: hrE,
-      hairStyle: C_STYLES[idx], mood: 95, anim: 'walk', holdingTray: true, seed: sc.seed, time,
+      x: cx, y: cy, scale: 1.18, shirt: sh, shirtShade: shE, hair: hr, hairEdge: hrE,
+      hairStyle: C_STYLES[idx], mood: 95, pose: 'front', anim: 'walk', holdingTray: true, seed: sc.seed, time,
     });
     ctx.restore();
   }
@@ -1179,7 +1187,7 @@ function drawHeadquarters(ctx: CanvasRenderingContext2D, s: GameState, time: num
   ctx.restore();
 
   drawPerson(ctx, {
-    x: 352, y: 48, scale: 0.95, shirt: '#6A727A', shirtShade: '#464D54', tie: '#2B2D42',
+    x: 352, y: 48, scale: 1.18, shirt: '#6A727A', shirtShade: '#464D54', tie: '#2B2D42',
     hair: '#6E7278', hairEdge: '#383B40', anim: 'present', time,
   });
 
@@ -1188,22 +1196,32 @@ function drawHeadquarters(ctx: CanvasRenderingContext2D, s: GameState, time: num
     [576, 130, '#1A1412', 'round'], [640, 162, '#8D5524', 'round'],
   ] as [number, number, string, 'round' | 'bald'][]) {
     drawBoardChair(ctx, bx + 2, by - 2);
-    drawPerson(ctx, { x: bx, y: by, scale: 0.9, shirt: '#6A727A', shirtShade: '#464D54', tie: '#2B2D42', hair: hr, hairEdge: '#383B40', hairStyle: st, sitting: true, seed: bx * 0.01, time });
+    drawPerson(ctx, { x: bx, y: by, scale: 1.14, shirt: '#6A727A', shirtShade: '#464D54', tie: '#2B2D42', hair: hr, hairEdge: '#383B40', hairStyle: st, sitting: true, seed: bx * 0.01, time });
   }
-  polyGrad(ctx, [[355, 100], [412, 72], [672, 202], [615, 230]], 355, 100, 672, 202, '#9E6234', '#6E3E1A');
-  poly(ctx, [[355, 100], [615, 230], [615, 244], [355, 114]], '#593215');
-  // Glossy specular reflection on mahogany table
+  // Oval walnut conference table with rounded ends
+  ctx.fillStyle = '#593215';
+  ctx.beginPath();
+  ctx.ellipse(384, 108, 32, 16, 0.46, 0, Math.PI * 2);
+  ctx.ellipse(644, 238, 32, 16, 0.46, 0, Math.PI * 2);
+  ctx.fill();
+  poly(ctx, [[355, 100], [615, 230], [615, 246], [355, 116]], '#593215');
+  polyGrad(ctx, [[355, 92], [412, 64], [672, 194], [615, 222]], 355, 92, 672, 222, '#9E6234', '#6E3E1A');
+  ctx.fillStyle = '#8C5226';
+  ctx.beginPath();
+  ctx.ellipse(384, 92, 32, 16, 0.46, 0, Math.PI * 2);
+  ctx.ellipse(644, 222, 32, 16, 0.46, 0, Math.PI * 2);
+  ctx.fill();
   ctx.strokeStyle = 'rgba(255, 236, 205, 0.35)';
   ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.moveTo(392, 92);
-  ctx.lineTo(632, 212);
+  ctx.moveTo(392, 86);
+  ctx.lineTo(632, 206);
   ctx.stroke();
 
   for (const [fx, fy, hr, st] of [
     [422, 136, '#9C9EA2', 'bald'], [486, 168, '#6B3E26', 'round'], [550, 200, '#C4C4C4', 'round'],
   ] as [number, number, string, 'round' | 'bald'][]) {
-    drawPerson(ctx, { x: fx, y: fy, scale: 0.92, shirt: '#6A727A', shirtShade: '#464D54', tie: '#2B2D42', hair: hr, hairEdge: '#383B40', hairStyle: st, sitting: true, seed: fx * 0.01, time });
+    drawPerson(ctx, { x: fx, y: fy, scale: 1.16, shirt: '#6A727A', shirtShade: '#464D54', tie: '#2B2D42', hair: hr, hairEdge: '#383B40', hairStyle: st, pose: 'back', sitting: true, seed: fx * 0.01, time });
     drawBoardChair(ctx, fx, fy + 18);
   }
 
@@ -1222,15 +1240,24 @@ function drawHeadquarters(ctx: CanvasRenderingContext2D, s: GameState, time: num
   poly(ctx, [[292, 162], [328, 180], [328, 214], [292, 196]], '#4FA4FF', '#FFF', 2);
   ctx.fillStyle = '#D92626';
   ctx.fillRect(305, 182, 10, 12);
-  poly(ctx, [[26, 188], [122, 140], [122, 192], [26, 240]], '#EFEFEF', '#9AA0A6', 2);
-  ctx.strokeStyle = '#E63946';
-  ctx.lineWidth = 2;
+  // Drafting whiteboard easel + scattered floor papers + crumpled paper balls
+  poly(ctx, [[22, 184], [124, 134], [124, 190], [22, 240]], '#F7F9FA', '#9AA0A6', 2.5);
+  ctx.strokeStyle = '#7A828A';
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(40, 222);
-  ctx.lineTo(68, 196);
-  ctx.lineTo(86, 200);
-  ctx.lineTo(110, 164);
+  ctx.moveTo(46, 228);
+  ctx.lineTo(36, 256);
+  ctx.moveTo(100, 202);
+  ctx.lineTo(110, 234);
   ctx.stroke();
+  drawBurgerMini(ctx, 88, 174, 0.5);
+  // Crumpled paper balls on floor near sketching punk
+  ctx.fillStyle = '#FFFFFF';
+  for (const [px, py] of [[254, 424], [268, 412], [192, 422]] as [number, number][]) {
+    ctx.beginPath();
+    ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
   drawPottedPlant(ctx, 520, 360, 0.85);
 
   poly(ctx, [[16, 296], [92, 258], [142, 283], [66, 321]], '#3A66B0');
@@ -1243,9 +1270,10 @@ function drawHeadquarters(ctx: CanvasRenderingContext2D, s: GameState, time: num
   poly(ctx, [[365, 351], [442, 313], [442, 348], [365, 386]], '#234175');
   drawCRT(ctx, 374, 302, '#4FA4FF', '#2B3036');
 
-  drawPerson(ctx, { x: 125, y: 335, scale: 0.98, shirt: '#32363B', shirtShade: '#1C1E22', pants: '#355C7D', hair: '#2E962E', hairEdge: '#1B5C1B', hairStyle: 'spiky', seed: 0.1, time });
-  drawPerson(ctx, { x: 212, y: 248, scale: 0.96, shirt: '#ED74B4', shirtShade: '#B84480', pants: '#3A66B0', tie: '#C94B8E', hair: '#C98A4B', hairEdge: '#875828', hairStyle: 'bob', seed: 0.4, time });
-  drawPerson(ctx, { x: 225, y: 405, scale: 0.98, shirt: '#F5CC4E', shirtShade: '#BF9824', pants: '#3A66B0', hair: '#E02E2E', hairEdge: '#941616', hairStyle: 'mohawk', seed: 0.8, time });
+  // Green-spiky designer typing at iMac (back turned), blonde marketer, red-mohawk punk sketching on floor
+  drawPerson(ctx, { x: 118, y: 325, scale: 1.18, shirt: '#32363B', shirtShade: '#1C1E22', pants: '#355C7D', hair: '#2E962E', hairEdge: '#1B5C1B', hairStyle: 'spiky', pose: 'typing', sitting: true, seed: 0.1, time });
+  drawPerson(ctx, { x: 212, y: 248, scale: 1.18, shirt: '#ED74B4', shirtShade: '#B84480', pants: '#3A66B0', tie: '#C94B8E', hair: '#C98A4B', hairEdge: '#875828', hairStyle: 'bob', seed: 0.4, time });
+  drawPerson(ctx, { x: 225, y: 405, scale: 1.18, shirt: '#F5CC4E', shirtShade: '#BF9824', pants: '#3A66B0', hair: '#E02E2E', hairEdge: '#941616', hairStyle: 'mohawk', pose: 'floorSketch', seed: 0.8, time });
 
   if (sameSel(sel, { k: 'room', room: 'marketing' })) drawSelectionPoly(ctx, mktPts);
   else if (sameSel(hover, { k: 'room', room: 'marketing' })) drawSelectionPoly(ctx, mktPts, true);
@@ -1260,21 +1288,34 @@ function drawHeadquarters(ctx: CanvasRenderingContext2D, s: GameState, time: num
   poly(ctx, [[610, 304], [648, 285], [648, 320], [610, 339]], '#FFF8EC', '#FFD166', 2.5);
   drawPottedPlant(ctx, 945, 315, 0.9);
 
+  // Tall green metal filing cabinets + drawers
   poly(ctx, [[852, 188], [898, 165], [928, 180], [882, 203]], '#4A7A4A');
   poly(ctx, [[852, 188], [882, 203], [882, 265], [852, 250]], '#355E35');
   poly(ctx, [[882, 203], [928, 180], [928, 242], [882, 265]], '#2A4D2A');
+  for (const dy of [214, 232, 250]) {
+    ctx.strokeStyle = '#1E381E';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(856, dy - 10);
+    ctx.lineTo(878, dy + 1);
+    ctx.stroke();
+  }
 
-  drawPerson(ctx, { x: 645, y: 356, scale: 0.98, shirt: '#C43030', shirtShade: '#851A1A', hair: '#F2C94C', hairEdge: '#AE8A24', hairStyle: 'bob', glasses: true, sitting: true, seed: 0.2, time });
+  drawPerson(ctx, { x: 645, y: 356, scale: 1.18, shirt: '#C43030', shirtShade: '#851A1A', hair: '#F2C94C', hairEdge: '#AE8A24', hairStyle: 'bob', glasses: true, sitting: true, seed: 0.2, time });
   poly(ctx, [[598, 390], [682, 348], [730, 372], [646, 414]], '#3A6B3A');
   poly(ctx, [[598, 390], [646, 414], [646, 454], [598, 430]], '#2B522B');
   poly(ctx, [[646, 414], [730, 372], [730, 412], [646, 454]], '#234523');
   drawCRT(ctx, 682, 354, '#EFE2B8', '#32363B');
+  // Desktop telephone on PR desk
+  poly(ctx, [[626, 392], [642, 384], [652, 389], [636, 397]], '#EAECEF');
 
-  drawPerson(ctx, { x: 848, y: 264, scale: 0.98, shirt: '#6A727A', shirtShade: '#464D54', tie: '#222', hair: '#2C221E', hairEdge: '#140E0C', sitting: true, seed: 0.7, time });
+  drawPerson(ctx, { x: 848, y: 264, scale: 1.18, shirt: '#6A727A', shirtShade: '#464D54', tie: '#222', hair: '#2C221E', hairEdge: '#140E0C', sitting: true, seed: 0.7, time });
   poly(ctx, [[760, 315], [844, 273], [892, 297], [808, 339]], '#3A6B3A');
   poly(ctx, [[760, 315], [808, 339], [808, 379], [760, 355]], '#2B522B');
   poly(ctx, [[808, 339], [892, 297], [892, 337], [808, 379]], '#234523');
   drawCRT(ctx, 788, 282, '#EFE2B8', '#32363B');
+  // Red & blue binders on desk
+  poly(ctx, [[838, 294], [854, 286], [864, 291], [848, 299]], '#FFFFFF');
 
   if (sameSel(sel, { k: 'room', room: 'pr' })) drawSelectionPoly(ctx, prPts);
   else if (sameSel(hover, { k: 'room', room: 'pr' })) drawSelectionPoly(ctx, prPts, true);
