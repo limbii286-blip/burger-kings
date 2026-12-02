@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { GameCanvas } from './components/GameCanvas';
 import { RadialMenu, type RadialAction } from './components/RadialMenu';
-import { AchievementsModal, Budget, Community, GameOver, PauseMenu, TitleScreen, Trend, Tutorial } from './components/Modals';
+import { AchievementsModal, Budget, Community, GameOver, PauseMenu, TitleScreen, Trend, Tutorial, UpgradesModal, EventModal } from './components/Modals';
 import type { Sel } from './components/shared';
 import {
   BadgeIcon,
@@ -44,9 +44,9 @@ import { B, CAMPAIGNS, PRS, fmt, monthLabel, seasonOf } from './game/balance';
 import * as A from './game/audio';
 import * as E from './game/engine';
 import { ACHIEVEMENT_META, toggleFullscreen, unlockSteamAchievement } from './game/steam';
-import type { CampaignId, GameState, GameSpeed, PRId, SectionId } from './game/types';
+import type { CampaignId, GameState, GameSpeed, PRId, SectionId, UpgradeId } from './game/types';
 
-type ModalId = null | 'tutorial' | 'menu' | 'achievements' | 'community' | 'trend' | 'budget';
+type ModalId = null | 'tutorial' | 'menu' | 'achievements' | 'community' | 'trend' | 'budget' | 'upgrades';
 
 const SECTIONS: { id: SectionId; icon: ReactNode; name: string }[] = [
   { id: 'agriculture', icon: <TractorIcon size={32} />, name: 'Çiftlik' },
@@ -450,7 +450,8 @@ export default function App() {
           {hover ? `${hover.desc}${hover.cost ? ` · ${hover.cost}` : ''}${hover.active ? ' · AÇIK' : ''}` : info()}
         </div>
         {!hover && !sel && (
-          <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+          <div style={{ display: 'flex', gap: '8px', flexShrink: 0, alignItems: 'center' }}>
+            {(s.branches || 1) > 1 && <div className="pill">Şube: {s.branches}</div>}
             {s.section === 'agriculture' && (
               <>
                 <div className="pill">İnek: {s.feedlot.cows}</div>
@@ -477,6 +478,7 @@ export default function App() {
             )}
           </div>
         )}
+        <button className="invest-btn" onClick={() => { A.playClick(); setModal('upgrades'); }}>🚀 Yatırım</button>
       </div>
 
       <div className="dock-group">
@@ -525,6 +527,22 @@ export default function App() {
       {modal === 'community' && <Community s={s} onClose={() => setModal(null)} />}
       {modal === 'trend' && <Trend s={s} onClose={() => setModal(null)} />}
       {modal === 'budget' && <Budget s={s} onClose={() => setModal(null)} />}
+      {modal === 'upgrades' && (
+        <UpgradesModal
+          s={s}
+          onBuyUpgrade={(id: UpgradeId) => { A.playClick(); mutate(g => E.buyUpgrade(g, id)); }}
+          onBuyBranch={() => { A.playSparkle(); mutate(g => E.buyBranch(g)); }}
+          onBuyFodder={() => { A.playClick(); mutate(g => E.buyEmergencyFodder(g)); }}
+          onBuyCows={() => { A.playMoo(); mutate(g => E.buyEmergencyCows(g)); }}
+          onClose={() => setModal(null)}
+        />
+      )}
+      {playing && s.activeEvent && (
+        <EventModal
+          ev={s.activeEvent}
+          onChoose={idx => { A.playClick(); mutate(g => E.resolveEvent(g, idx)); }}
+        />
+      )}
       {s.screen === 'gameover' && <GameOver s={s} onRestart={startNew} />}
       {playing && s.monthIndex === 0 && s.monthProgress === 0 && s.speed === 0 && modal === null && (
         <div className="start-hint"><div className="toast">Başlamak için 1x tuşuna bas!</div></div>

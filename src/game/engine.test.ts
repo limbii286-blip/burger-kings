@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { B } from './balance';
 import {
-  buyVillagePermit, createInitialState, cullCow, discipline, fire, getAlerts, hire, monthEnd, reward,
+  buyBranch, buyEmergencyCows, buyEmergencyFodder, buyUpgrade, buyVillagePermit, createInitialState,
+  cullCow, discipline, fire, getAlerts, hire, mealPrice, monthEnd, resolveEvent, reward,
   tick, tileAction, toggleCampaign, togglePR, toggleFeed, treatOneSickCow, treatSick,
 } from './engine';
 
@@ -186,5 +187,40 @@ describe('genel merkez', () => {
     monthEnd(s, () => 0.9);
     expect(s.screen).toBe('gameover');
     expect(s.gameOverReason).toContain('Boykot');
+  });
+});
+
+describe('yatırım, şube, acil pazar ve olaylar', () => {
+  test('organik ve gurme yatırımları menü fiyatını ₺75 yapar', () => {
+    const s = fresh();
+    expect(mealPrice(s)).toBe(45);
+    buyUpgrade(s, 'organic_feed');
+    buyUpgrade(s, 'gourmet_menu');
+    expect(mealPrice(s)).toBe(75);
+    toggleFeed(s, 'useFiller');
+    expect(mealPrice(s)).toBe(68);
+  });
+  test('şube açma ve acil pazar', () => {
+    const s = fresh();
+    s.cash = 100000;
+    buyUpgrade(s, 'barn_expand');
+    expect(s.feedlot.capacity).toBe(30);
+    const cows0 = s.feedlot.cows;
+    buyEmergencyCows(s);
+    expect(s.feedlot.cows).toBe(cows0 + 3);
+    const fodder0 = s.feedlot.fodder;
+    buyEmergencyFodder(s);
+    expect(s.feedlot.fodder).toBe(fodder0 + 120);
+    buyBranch(s);
+    expect(s.branches).toBe(2);
+    monthEnd(s, () => 0.5);
+    expect(s.history[0].sales).toBeGreaterThan(2400);
+  });
+  test('3 ayda bir karar olayı çıkar ve çözülür', () => {
+    const s = fresh();
+    for (let i = 0; i < 3; i++) monthEnd(s, () => 0.5);
+    expect(s.activeEvent).not.toBeNull();
+    resolveEvent(s, 0);
+    expect(s.activeEvent).toBeNull();
   });
 });

@@ -74,6 +74,32 @@ export interface RestaurantState {
 export type DetractorId = 'consumers' | 'nature' | 'workers' | 'health' | 'locals';
 export type CampaignId = 'food_guide' | 'neighborhood' | 'kids_toy' | 'cartoon';
 export type PRId = 'municipality' | 'trees' | 'hygiene' | 'dietitian';
+export type UpgradeId =
+  | 'irrigation'
+  | 'organic_feed'
+  | 'gourmet_menu'
+  | 'double_grill'
+  | 'self_kiosk'
+  | 'staff_training'
+  | 'barn_expand'
+  | 'vet_clinic';
+
+export interface EventChoice {
+  label: string;
+  effectText: string;
+  cash?: number;
+  brand?: number;
+  fodder?: number;
+  morale?: number;
+  detractor?: { id: DetractorId; delta: number };
+}
+
+export interface GameEvent {
+  id: string;
+  title: string;
+  desc: string;
+  choices: [EventChoice, EventChoice];
+}
 
 export interface HQState {
   room: 'board' | 'marketing' | 'pr';
@@ -124,4 +150,7 @@ export interface GameState {
   milestones: string[];
   peakCash: number;
   gameOverReason: string;
+  upgrades: Record<UpgradeId, boolean>;
+  branches: number;
+  activeEvent: GameEvent | null;
 }

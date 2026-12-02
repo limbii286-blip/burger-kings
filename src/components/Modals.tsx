@@ -1,7 +1,8 @@
 import titleHero from '../assets/title-hero.jpg';
-import { DETRACTORS, TUTORIAL, fmt } from '../game/balance';
+import { DETRACTORS, SPOT_MARKET, TUTORIAL, UPGRADES, fmt } from '../game/balance';
+import { branchCost, fodderCap, isOrganicActive, mealPrice } from '../game/engine';
 import { ACHIEVEMENT_META } from '../game/steam';
-import type { DetractorId, GameState } from '../game/types';
+import type { DetractorId, GameEvent, GameState, UpgradeId } from '../game/types';
 import {
   BurgerIcon,
   CoinIcon,
@@ -225,6 +226,108 @@ export function Budget({ s, onClose }: { s: GameState; onClose: () => void }) {
         </table>
       )}
       <button className="btn" onClick={onClose}>Kapat</button>
+    </Modal>
+  );
+}
+
+export function UpgradesModal({
+  s,
+  onBuyUpgrade,
+  onBuyBranch,
+  onBuyFodder,
+  onBuyCows,
+  onClose,
+}: {
+  s: GameState;
+  onBuyUpgrade: (id: UpgradeId) => void;
+  onBuyBranch: () => void;
+  onBuyFodder: () => void;
+  onBuyCows: () => void;
+  onClose: () => void;
+}) {
+  const organic = isOrganicActive(s);
+  const price = mealPrice(s);
+  const bCost = branchCost(s);
+  const bMax = (s.branches || 1) >= 8;
+  const capF = fodderCap(s);
+  const strat = organic && s.upgrades?.gourmet_menu
+    ? '🌱 Organik & Gurme'
+    : (s.upgrades?.double_grill || s.upgrades?.self_kiosk || (s.branches || 1) > 1)
+      ? '⚡ Otomasyon Zinciri'
+      : '🏭 Klasik / Endüstriyel';
+
+  const groups: { key: 'organic' | 'chain' | 'farm'; title: string }[] = [
+    { key: 'organic', title: '🌱 Organik & Gurme Yolu' },
+    { key: 'chain', title: '⚡ Otomasyon & Ekip Yolu' },
+    { key: 'farm', title: '🚜 Çiftlik & Ahır Altyapısı' },
+  ];
+  const ids = Object.keys(UPGRADES) as UpgradeId[];
+
+  return (
+    <Modal onClose={onClose}>
+      <h2>🚀 İmparatorluk Yatırımları</h2>
+      <div className="invest-summary">
+        <span><b>Şube:</b> {s.branches || 1}/8</span>
+        <span><b>Menü:</b> {fmt(price)}</span>
+        <span><b>Strateji:</b> {strat}</span>
+      </div>
+
+      <div className="invest-actions">
+        <button className="btn red small" disabled={bMax || s.cash < bCost} onClick={onBuyBranch}>
+          {bMax ? '🏪 Maksimum Şube (8/8)' : `🏪 Yeni Şube Aç (${fmt(bCost)})`}
+        </button>
+        <button className="btn small" disabled={s.feedlot.fodder >= capF || s.cash < SPOT_MARKET.fodderCost} onClick={onBuyFodder}>
+          🌾 +{SPOT_MARKET.fodderAmt} Acil Yem ({fmt(SPOT_MARKET.fodderCost)})
+        </button>
+        <button className="btn small" disabled={s.feedlot.cows >= s.feedlot.capacity || s.cash < SPOT_MARKET.cowCost} onClick={onBuyCows}>
+          🐄 +{SPOT_MARKET.cowAmt} Acil İnek ({fmt(SPOT_MARKET.cowCost)})
+        </button>
+      </div>
+
+      {groups.map(g => (
+        <div key={g.key} style={{ textAlign: 'left', marginTop: '.55em' }}>
+          <div style={{ fontFamily: 'Fredoka', fontSize: '1.05em', color: '#8e171d', marginBottom: '.25em' }}>{g.title}</div>
+          <div className="upgrade-grid">
+            {ids.filter(id => UPGRADES[id].category === g.key).map(id => {
+              const u = UPGRADES[id];
+              const owned = Boolean(s.upgrades?.[id]);
+              return (
+                <button
+                  key={id}
+                  className={`upgrade-card ${owned ? 'owned' : ''}`}
+                  disabled={owned || s.cash < u.cost}
+                  onClick={() => onBuyUpgrade(id)}
+                >
+                  <div className="uc-head">
+                    <b>{u.name}</b>
+                    <span>{owned ? '✓ Aktif' : fmt(u.cost)}</span>
+                  </div>
+                  <p>{u.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+
+      <button className="btn" style={{ marginTop: '.7em' }} onClick={onClose}>Kapat</button>
+    </Modal>
+  );
+}
+
+export function EventModal({ ev, onChoose }: { ev: GameEvent; onChoose: (idx: 0 | 1) => void }) {
+  return (
+    <Modal>
+      <h2>📣 {ev.title}</h2>
+      <p style={{ marginBottom: '.7em' }}>{ev.desc}</p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '.5em' }}>
+        {ev.choices.map((ch, i) => (
+          <button key={ch.label} className="btn event-choice" onClick={() => onChoose(i as 0 | 1)}>
+            <b>{ch.label}</b>
+            <span>{ch.effectText}</span>
+          </button>
+        ))}
+      </div>
     </Modal>
   );
 }

@@ -1,4 +1,4 @@
-import type { CampaignId, DetractorId, PRId } from './types';
+import type { CampaignId, DetractorId, GameEvent, PRId, UpgradeId } from './types';
 
 export const B = {
   startCash: 50000,
@@ -61,5 +61,81 @@ export const TUTORIAL = [
   { t: '2. Ahır', d: 'İnekler yemle semirir ve köfte olur. Yem-Matik ve Köfte-Matik’teki kısayollar ucuz ama riskli: inekler hasta olabilir, tüketiciler kızabilir.' },
   { t: '3. Restoran', d: 'Aşçı ve kasiyer işe al (₺400/ay). Aşçılar köfteden burger yapar, kasiyerler satar. Mutsuz çalışan greve gider; rozetle ödüllendir!' },
   { t: '4. Genel Merkez', d: 'Kampanyalar müşteri çeker, PR çalışmaları 5 grubun öfkesini yatıştırır. Kâr trendi ve bütçe defterini yönetim odasından izle.' },
+  { t: '5. Yatırım & Strateji', d: 'Alt bardaki "Yatırım" butonundan sulama, organik yem, gurme menü, çift ızgara, kiosk ve yeni franchise şubeler aç! 3 farklı stratejiden birini seç.' },
   { t: 'Kaybetme Koşulu', d: 'Kasa -₺30.000’in altına inerse iflas edersin; 3 grup birden tamamen kızarsa boykot başlar. Dengeyi koru, krallığını kur! 🍔👑' },
+];
+
+export const UPGRADES: Record<UpgradeId, { name: string; cost: number; category: 'organic' | 'chain' | 'farm'; desc: string }> = {
+  organic_feed: { name: 'Organik Yem & Mera', cost: 10000, category: 'organic', desc: 'Katkısız/GDO’suz iken verimi %30 artırır, doğa ve sağlığı korur, menü fiyatına +₺7 ekler.' },
+  gourmet_menu: { name: 'Gurme Menü & Soslar', cost: 12000, category: 'organic', desc: 'Menü fiyatını +₺23 yükseltir ve Tüketici Derneklerini memnun eder.' },
+  double_grill: { name: 'Çift Izgara Hattı', cost: 9000, category: 'chain', desc: 'Tüm aşçıların burger pişirme hızını %45 artırır.' },
+  self_kiosk: { name: 'Self-Servis Kiosk', cost: 11000, category: 'chain', desc: 'Kasa servis hızını %45 artırır ve müşterilerin bekleme sabrını uzatır.' },
+  staff_training: { name: 'Ekip Akademisi', cost: 7000, category: 'chain', desc: 'Aylık moral düşüşünü yarıdan fazla azaltır ve Çalışan Sendikasını güçlendirir.' },
+  irrigation: { name: 'Akıllı Sulama Sistemi', cost: 8000, category: 'farm', desc: 'Toprak yorgunluğunu yarıya indirir; boş araziler iki kat hızlı toparlanır.' },
+  barn_expand: { name: 'Genişletilmiş Ahır', cost: 12000, category: 'farm', desc: 'Ahır inek kapasitesini 16’dan 30’a, yem deposunu 750’ye çıkarır.' },
+  vet_clinic: { name: 'Yerinde Veteriner Kliniği', cost: 8500, category: 'farm', desc: 'Hastalık riskini %70 düşürür ve her ay sonu 1 hasta ineği ücretsiz iyileştirir.' },
+};
+
+export const SPOT_MARKET = {
+  fodderAmt: 120,
+  fodderCost: 3200,
+  cowAmt: 3,
+  cowCost: 4500,
+};
+
+export const EVENTS: GameEvent[] = [
+  {
+    id: 'critic',
+    title: 'Gurme Eleştirmen Ziyareti',
+    desc: 'Ünlü bir yemek yazarı restoranımızı gizlice ziyaret etti ve röportaj istiyor!',
+    choices: [
+      { label: 'Özel Tadım Menüsü Sun', effectText: '-₺1.500 · Marka +12 · Tüketici +8', cash: -1500, brand: 12, detractor: { id: 'consumers', delta: 8 } },
+      { label: 'Standart Servisle Devam Et', effectText: '+₺1.000 · Marka +4', cash: 1000, brand: 4 },
+    ],
+  },
+  {
+    id: 'festival',
+    title: 'Şehir Yaz Festivali Standı',
+    desc: 'Belediye meydanında büyük bir festival düzenleniyor. Burger standı açalım mı?',
+    choices: [
+      { label: 'Dev Festival Standı Kur', effectText: '-₺3.000 · Marka +15 · Yerel Halk +10', cash: -3000, brand: 15, detractor: { id: 'locals', delta: 10 } },
+      { label: 'Sadece Sponsor Ol', effectText: '+₺2.000 · Yerel Halk +4', cash: 2000, detractor: { id: 'locals', delta: 4 } },
+    ],
+  },
+  {
+    id: 'coop',
+    title: 'Yerel Çiftçi Kooperatifi',
+    desc: 'Bölgedeki çiftçiler uygun fiyata toplu saman ve soya fazlası teklif ediyor.',
+    choices: [
+      { label: 'Toplu Yem Satın Al', effectText: '-₺2.200 · +140 Yem · Yerel Halk +8', cash: -2200, fodder: 140, detractor: { id: 'locals', delta: 8 } },
+      { label: 'Doğa Koruma Bağışı Yap', effectText: '-₺1.200 · Doğa +12', cash: -1200, detractor: { id: 'nature', delta: 12 } },
+    ],
+  },
+  {
+    id: 'investor',
+    title: 'Büyüme Yatırımcısı Teklifi',
+    desc: 'Bir yatırım fonu hızlı genişleme için nakit veya ekip primi desteği öneriyor.',
+    choices: [
+      { label: 'Nakit Büyüme Desteği Al', effectText: '+₺8.000 · Marka -4', cash: 8000, brand: -4 },
+      { label: 'Ekip Prim Fonu Kur', effectText: '-₺1.000 · Ekip Morali +25 · Sendika +10', cash: -1000, morale: 25, detractor: { id: 'workers', delta: 10 } },
+    ],
+  },
+  {
+    id: 'heatwave',
+    title: 'Sıcak Hava Dalgası',
+    desc: 'Aşırı sıcaklar soğutma masraflarını artırıyor ama soğuk içecek satışlarını patlatıyor!',
+    choices: [
+      { label: 'Serinletici Kampanya Başlat', effectText: '+₺3.500 · Marka +6 · Sağlık -4', cash: 3500, brand: 6, detractor: { id: 'health', delta: -4 } },
+      { label: 'Ücretsiz Su & Klima Desteği', effectText: '-₺800 · Ekip Morali +15 · Sağlık +8', cash: -800, morale: 15, detractor: { id: 'health', delta: 8 } },
+    ],
+  },
+  {
+    id: 'tvshow',
+    title: 'TV Yemek Yarışması Sponsorluğu',
+    desc: 'Popüler bir televizyon yarışması final bölümünde burgerlerimizi göstermek istiyor.',
+    choices: [
+      { label: 'Ana Sponsor Ol', effectText: '-₺4.500 · Marka +20', cash: -4500, brand: 20 },
+      { label: 'Sağlıklı Menü Köşesi Aç', effectText: '-₺2.000 · Marka +8 · Sağlık +10', cash: -2000, brand: 8, detractor: { id: 'health', delta: 10 } },
+    ],
+  },
 ];
