@@ -140,9 +140,9 @@ function drawSelectionRing(ctx: CanvasRenderingContext2D, x: number, y: number, 
 // ============================================================================
 // 1. AGRICULTURE
 // ============================================================================
-const W = 166, H = 83;
-const tileX = (t: FarmTile) => 470 + (t.col - t.row) * (W / 2);
-const tileY = (t: FarmTile) => 104 + (t.col + t.row) * (H / 2);
+const W = 160, H = 80;
+const tileX = (t: FarmTile) => 485 + (t.col - t.row) * (W / 2);
+const tileY = (t: FarmTile) => 68 + (t.col + t.row) * (H / 2);
 const tilePts = (x: number, y: number, k = 1): [number, number][] => [
   [x, y - (H / 2) * k],
   [x + (W / 2) * k, y],
@@ -164,10 +164,11 @@ const SOY_SPOTS: [number, number][] = [
   [-30, 10], [18, 16],
 ];
 
-function drawRainforest(ctx: CanvasRenderingContext2D, x: number, y: number, s = 1) {
+function drawRainforest(ctx: CanvasRenderingContext2D, x: number, y: number, s = 1, sway = 0) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s, s);
+  ctx.rotate(sway);
   // Grounded drop shadow
   ctx.fillStyle = 'rgba(22, 42, 10, 0.2)';
   ctx.beginPath();
@@ -287,7 +288,7 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
     [820, 205], [895, 198], [965, 212], [1045, 204], [1130, 214], [1215, 204], [1300, 216],
     [875, 258], [950, 255], [935, 310], [1035, 260], [1120, 268], [1205, 260], [1290, 270],
   ];
-  trees.forEach(([tx, ty], i) => drawRainforest(ctx, tx, ty, 0.9 + (i % 3) * 0.12));
+  trees.forEach(([tx, ty], i) => drawRainforest(ctx, tx, ty, 0.9 + (i % 3) * 0.12, Math.sin(time * 1.4 + i) * 0.025));
 
   // Animated shimmering beach surf & ocean
   const surf = Math.sin(time * 2.2) * 5;
@@ -315,7 +316,7 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
   ctx.closePath();
   ctx.fill();
 
-  // Sunlit shimmering wave glints
+  // Sunlit shimmering wave glints + 2 gliding seagulls
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
   ctx.lineWidth = 2;
   ctx.lineCap = 'round';
@@ -327,10 +328,29 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
     ctx.lineTo(wx + 22, wy - 10);
     ctx.stroke();
   }
+  for (let g = 0; g < 2; g++) {
+    const gx = 780 + ((time * 18 + g * 120) % 240);
+    const gy = 450 - g * 35 + Math.sin(time * 2.4 + g) * 6;
+    const flap = Math.sin(time * 6 + g * 2) * 3;
+    ctx.strokeStyle = '#FFFDF5';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(gx - 7, gy - flap);
+    ctx.quadraticCurveTo(gx - 3, gy - 4, gx, gy);
+    ctx.quadraticCurveTo(gx + 3, gy - 4, gx + 7, gy - flap);
+    ctx.stroke();
+  }
 
-  // Yeşilköy colonial town
+  // Yeşilköy colonial town + rising chimney smoke
   const townPts: [number, number][] = [[-450, -150], [245, -150], [245, 65], [110, 165], [-450, 445]];
   polyGrad(ctx, townPts, -120, 0, 245, 165, '#CFD3D6', '#B3B7BA', '#8E9499', 2);
+  for (let sm = 0; sm < 3; sm++) {
+    const p = (time * 0.45 + sm * 0.33) % 1;
+    ctx.fillStyle = `rgba(255, 255, 255, ${(0.5 * (1 - p)).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(178 + Math.sin(time * 2 + sm) * 4, 8 - p * 26, 3.5 + p * 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
   // Colonial cottage
   ctx.save();
   ctx.translate(155, 20);
@@ -392,7 +412,9 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
           ctx.stroke();
         } else {
           ctx.save();
+          const sw = Math.sin(time * 2.1 + dx * 0.1) * 0.08;
           ctx.translate(x + dx, y + dy);
+          ctx.rotate(sw);
           ctx.scale(stageScale, stageScale);
           ctx.fillStyle = 'rgba(0,0,0,0.16)';
           ctx.beginPath();
@@ -408,6 +430,14 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
           ctx.fill();
           ctx.restore();
         }
+      }
+      if (s.upgrades?.irrigation && s.speed > 0) {
+        const dp = (time * 1.4 + t.id * 0.3) % 1;
+        ctx.fillStyle = `rgba(110, 210, 255, ${(1 - dp).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(x - 16, y - 10 + dp * 14, 2, 0, Math.PI * 2);
+        ctx.arc(x + 16, y - 6 + dp * 12, 2, 0, Math.PI * 2);
+        ctx.fill();
       }
       if (harvesting) {
         const tx = x - 40 + h * 80;
@@ -429,10 +459,18 @@ function drawAgriculture(ctx: CanvasRenderingContext2D, s: GameState, time: numb
       const g = Math.max(0, Math.min(1, t.cowGrowth ?? 0.15));
       const cowScale = 0.52 + g * 0.28;
       (HERDS[t.density] || HERDS[2]).forEach(([ox, oy], i) => {
-        drawCow(ctx, { x: x + ox, y: y + oy, scale: cowScale, fatness: 0.2 + g * 0.4, flip: i % 2 === 1, time, seed: i * 0.7 + t.id, active: s.speed > 0 });
+        const wx = s.speed > 0 ? Math.sin(time * 0.7 + i * 2.1 + t.id) * 4.5 : 0;
+        const wy = s.speed > 0 ? Math.cos(time * 0.6 + i * 1.7 + t.id) * 2.2 : 0;
+        drawCow(ctx, { x: x + ox + wx, y: y + oy + wy, scale: cowScale, fatness: 0.2 + g * 0.4, flip: i % 2 === 1, time, seed: i * 0.7 + t.id, active: s.speed > 0 });
       });
     } else if (t.kind === 'empty') {
       poly(ctx, pts, undefined, 'rgba(65, 110, 28, 0.22)', 1);
+      ctx.fillStyle = 'rgba(255, 248, 220, 0.35)';
+      for (const [cx, cy] of pts) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else if (t.kind === 'forest') {
       poly(ctx, pts, 'rgba(115, 163, 65, 0.45)');
       drawRainforest(ctx, x - 18, y + 2, 0.9);
@@ -648,6 +686,15 @@ function drawFeedlot(ctx: CanvasRenderingContext2D, s: GameState, time: number, 
   drawAccordionPipe(ctx, 135, 55, 200, 28, 265, 0, 11, 8);
   drawAccordionPipe(ctx, 98, 270, 135, 292, 168, 312, 9, 7);
   drawAccordionPipe(ctx, 235, 205, 295, 180, 392, 202, 9, 10);
+  if (s.speed > 0 && f.fodder > 0) {
+    // Pouring golden feed pellets into troughs
+    const p1 = (time * 2.2) % 1;
+    ctx.fillStyle = '#FFE066';
+    ctx.beginPath();
+    ctx.arc(170, 312 + p1 * 10, 2.2, 0, Math.PI * 2);
+    ctx.arc(394, 204 + p1 * 10, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // Cast floor shadow under silo
   ctx.fillStyle = 'rgba(28, 18, 12, 0.2)';
@@ -905,6 +952,7 @@ function drawRestaurant(ctx: CanvasRenderingContext2D, s: GameState, time: numbe
       // Step-by-step animated burger assembly along the line!
       const prog = s.speed > 0 ? (time * 0.55 + i * 0.33) % 1 : 0.4;
       drawPattyMini(ctx, x + 44, y + 32, 0.72);
+      if (s.upgrades?.double_grill) drawPattyMini(ctx, x + 56, y + 37, 0.68);
       // Bun + patty
       const b1x = x + 78 + prog * 28, b1y = y + 48 + prog * 14;
       ctx.fillStyle = '#E09A48';
@@ -1179,9 +1227,11 @@ function drawHeadquarters(ctx: CanvasRenderingContext2D, s: GameState, time: num
   ctx.lineTo(288, 115);
   ctx.stroke();
   poly(ctx, [[240, 12], [314, -24], [314, 52], [240, 88]], '#FFFFFF', '#8C9096', 2.5);
+  const pulseArr = 1 + Math.sin(time * 3) * 0.08;
   ctx.fillStyle = up ? '#4CD137' : '#E63946';
   ctx.save();
   ctx.translate(277, 32);
+  ctx.scale(pulseArr, pulseArr);
   if (!up) ctx.scale(1, -1);
   poly(ctx, [[0, -18], [14, -2], [6, -2], [6, 16], [-6, 16], [-6, -2], [-14, -2]], up ? '#4CD137' : '#E63946');
   ctx.restore();

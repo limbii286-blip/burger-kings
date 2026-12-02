@@ -19,16 +19,17 @@ export const defaultUpgrades = (): Record<UpgradeId, boolean> => ({
 // ---------- başlangıç ----------
 export function createInitialState(): GameState {
   const kinds: TileKind[] = [
-    'forest', 'forest', 'empty', 'empty', 'park',
-    'empty', 'soy', 'empty', 'empty', 'forest',
-    'empty', 'empty', 'pasture', 'empty', 'empty',
-    'village_locked', 'village_locked', 'empty', 'park', 'empty',
-    'village_locked', 'village_locked', 'village_locked', 'empty', 'forest',
+    'forest', 'forest', 'forest', 'empty', 'empty', 'forest',
+    'empty', 'empty', 'soy', 'empty', 'empty', 'forest',
+    'empty', 'empty', 'pasture', 'empty', 'park', 'empty',
+    'village_locked', 'village_locked', 'empty', 'empty', 'empty', 'empty',
+    'village_locked', 'village_locked', 'village_locked', 'empty', 'park', 'empty',
+    'village_locked', 'empty', 'empty', 'empty', 'empty', 'forest',
   ];
   const tiles: FarmTile[] = kinds.map((kind, i) => ({
     id: i,
-    row: Math.floor(i / 5),
-    col: i % 5,
+    row: Math.floor(i / 6),
+    col: i % 6,
     kind,
     fertility: 100,
     density: kind === 'pasture' ? 2 : 1,
@@ -495,7 +496,7 @@ export function monthEnd(s: GameState, rng: Rng = Math.random) {
   }
 
   // memnuniyet hedefleri
-  const cleared = Math.max(0, 6 - count(s, 'forest') - count(s, 'park')); // 4 orman + 2 park başlangıç (5x5)
+  const cleared = Math.max(0, 7 - count(s, 'forest') - count(s, 'park')); // 5 orman + 2 park başlangıç (6x6)
   const barren = count(s, 'barren');
   const gmo = s.tiles.filter(t => t.gmo).length;
   const hired = r.staff.filter(x => x.hired);

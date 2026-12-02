@@ -151,9 +151,18 @@ export function drawPerson(ctx: CanvasRenderingContext2D, o: PersonDrawOpts) {
           : Math.sin(time * 2 + phase) * 0.05;
   const blink = ((time + seed * 4.1) % 3.8) > 3.66;
 
+  const breath = Math.sin(time * 2.8 + phase);
+  const sqX = isFloor ? 1 : 1 + breath * 0.025;
+  const sqY = isFloor ? 1 : 1 - breath * 0.025;
+  const headTilt = isPanic
+    ? Math.sin(time * 16 + phase) * 0.06
+    : anim === 'present' || anim === 'cook'
+      ? Math.sin(time * 2.3 + phase) * 0.045
+      : Math.sin(time * 1.4 + phase) * 0.025;
+
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(scale, scale);
+  ctx.scale(scale * sqX, scale * sqY);
 
   // Soft lineless ground shadow
   if (!sitting) {
@@ -392,6 +401,12 @@ export function drawPerson(ctx: CanvasRenderingContext2D, o: PersonDrawOpts) {
     drawTray(ctx, 13, 4, 0.92);
   }
 
+  // Head & hair & face with subtle tilt/nod
+  ctx.save();
+  ctx.translate(0, -10);
+  ctx.rotate(headTilt);
+  ctx.translate(0, 10);
+
   // Big circular ears
   ctx.fillStyle = skin;
   for (const ex of [-15.5, 15.5]) {
@@ -405,6 +420,16 @@ export function drawPerson(ctx: CanvasRenderingContext2D, o: PersonDrawOpts) {
   ctx.beginPath();
   ctx.ellipse(0, -16.5, 16.5, 11.8, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  // Animated blue flying sweat droplets when panicking
+  if (isPanic && !isBack) {
+    const sw = (time * 2.4 + seed) % 1;
+    ctx.fillStyle = `rgba(80, 185, 255, ${(1 - sw).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.ellipse(-18 - sw * 6, -24 - sw * 5, 2.1, 3.2, -0.5, 0, Math.PI * 2);
+    ctx.ellipse(18 + sw * 6, -23 - sw * 5, 2.1, 3.2, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // Hair
   ctx.fillStyle = hair;
@@ -588,6 +613,7 @@ export function drawPerson(ctx: CanvasRenderingContext2D, o: PersonDrawOpts) {
     ctx.restore();
   }
 
+  ctx.restore(); // end headTilt
   ctx.restore();
 }
 
@@ -615,14 +641,19 @@ export function drawCow(
 
   const ph = seed * 5.2;
   const tremble = sick && active ? Math.sin(time * 28 + ph) * 1.4 : 0;
-  const tailAng = active ? Math.sin(time * 3.1 + ph) * 0.2 : 0;
-  const headRot = !sick && active ? (Math.sin(time * 1.4 + ph) * 0.5 + 0.5) * -0.2 : 0;
+  const tailAng = active ? Math.sin(time * 3.1 + ph) * 0.24 + Math.sin(time * 6.2 + ph) * 0.06 : 0;
+  const grazePhase = !sick && active ? Math.sin(time * 1.3 + ph) * 0.5 + 0.5 : 0;
+  const headRot = grazePhase * -0.22;
+  const chew = !sick && active && grazePhase > 0.4 ? Math.sin(time * 9 + ph) * 0.9 : 0;
+  const earTwitch = !sick && active && ((time + seed * 2.3) % 3.4) > 3.18 ? Math.sin(time * 26) * 0.22 : 0;
   const breathe = active ? Math.sin(time * 2.2 + ph) * 0.45 : 0;
+  const cowSqX = active ? 1 + Math.sin(time * 2.2 + ph) * 0.018 : 1;
+  const cowSqY = active ? 1 - Math.sin(time * 2.2 + ph) * 0.018 : 1;
   const blink = ((time + seed * 3.7) % 4.2) > 4.06;
 
   ctx.save();
   ctx.translate(x + tremble, y);
-  ctx.scale(flip ? -scale : scale, scale);
+  ctx.scale((flip ? -scale : scale) * cowSqX, scale * cowSqY);
 
   // Soft lineless ground shadow
   ctx.fillStyle = 'rgba(28, 18, 12, 0.16)';
@@ -727,8 +758,8 @@ export function drawCow(
   ctx.translate(-15, -5.5);
   ctx.rotate(headRot);
 
-  // Soft ears
-  for (const [ex, rot] of [[-8.5, sick ? 0.5 : -0.32], [10.5, sick ? -0.5 : 0.32]] as [number, number][]) {
+  // Soft ears with periodic twitch
+  for (const [ex, rot] of [[-8.5, (sick ? 0.5 : -0.32) + earTwitch], [10.5, (sick ? -0.5 : 0.32) - earTwitch]] as [number, number][]) {
     ctx.save();
     ctx.translate(ex, -5.5);
     ctx.rotate(rot);
@@ -764,10 +795,10 @@ export function drawCow(
   ctx.ellipse(1.5, -2.5, 10.2, 10, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Velvety pink muzzle
+  // Velvety pink muzzle with rhythmic chewing motion
   ctx.fillStyle = snout;
   ctx.beginPath();
-  ctx.ellipse(1.5, 5.5, 9.2, 5.6, 0, 0, Math.PI * 2);
+  ctx.ellipse(1.5, 5.5 + chew * 0.6, 9.2, 5.6 + chew * 0.4, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#9E6468';
   ctx.beginPath();
